@@ -1,0 +1,2574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passeport Médical — RPG des Compétences</title>
+  <!-- Google Fonts: Pixel Art Aesthetic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Press+Start+2P&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ============================================
+       DESIGN TOKENS & RESET
+       ============================================ */
+    :root {
+      /* Cozy sage-green cutting mat desk */
+      --mat-bg: #587c65;
+      --mat-grid: rgba(255, 255, 255, 0.14);
+      --mat-grid-major: rgba(255, 255, 255, 0.25);
+
+      /* Passport leatherette cover */
+      --cover-bg: #5a1c2d;
+      --cover-dark: #3a0f1b;
+      --cover-light: #7c2940;
+      --gold: #f5c969;
+      --gold-dark: #b88424;
+
+      /* Warm cream paper pages */
+      --paper-bg: #fbf3de;
+      --paper-shade: #eee0be;
+      --paper-line: #d6c396;
+      --ink-dark: #2f2421;
+      --ink-muted: #6c5b4f;
+
+      /* Stamp & RPG Grade colors */
+      --grade-s: #f5b700;
+      --grade-s-bg: #fff3c4;
+      --grade-a: #16a34a;
+      --grade-a-bg: #dcfce7;
+      --grade-b: #0284c7;
+      --grade-b-bg: #e0f2fe;
+      --grade-c: #d97706;
+      --grade-c-bg: #fef3c7;
+      --grade-d: #e11d48;
+      --grade-d-bg: #ffe4e6;
+
+      --font-pixel: 'Press Start 2P', monospace;
+      --font-body: 'Pixelify Sans', monospace;
+      --shadow-hard: 4px 4px 0 rgba(20, 15, 12, 0.45);
+      --shadow-hard-sm: 2px 2px 0 rgba(20, 15, 12, 0.45);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      width: 100%;
+      overflow-x: hidden;
+      font-family: var(--font-body);
+      color: var(--ink-dark);
+      background-color: var(--mat-bg);
+      background-image:
+        linear-gradient(var(--mat-grid-major) 2px, transparent 2px),
+        linear-gradient(90deg, var(--mat-grid-major) 2px, transparent 2px),
+        linear-gradient(var(--mat-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--mat-grid) 1px, transparent 1px),
+        radial-gradient(circle at 50% 45%, rgba(255, 248, 220, 0.14), rgba(18, 30, 22, 0.35));
+      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px, 100% 100%;
+      background-position: -1px -1px, -1px -1px, -1px -1px, -1px -1px, center;
+      image-rendering: pixelated;
+    }
+
+    /* Screen Shake Animation for Rubber Stamp Slam */
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      15% { transform: translate(-6px, 5px); }
+      30% { transform: translate(6px, -4px); }
+      45% { transform: translate(-4px, -3px); }
+      60% { transform: translate(4px, 3px); }
+      75% { transform: translate(-2px, 1px); }
+    }
+    body.shaking {
+      animation: screenShake 0.36s steps(2) 1;
+    }
+
+    /* ============================================
+       DECORATIVE DESK PROPS
+       ============================================ */
+    .desk-prop {
+      position: fixed;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.9;
+      filter: drop-shadow(4px 4px 0 rgba(15, 25, 18, 0.35));
+    }
+    .prop-coffee { bottom: 18px; left: 20px; width: 68px; }
+    .prop-stetho { top: 20px; right: 24px; width: 76px; }
+    @media (max-width: 720px) {
+      .desk-prop { opacity: 0.35; width: 52px; }
+    }
+
+    /* ============================================
+       TOP HUD BAR
+       ============================================ */
+    .hud-bar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .hud-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--cover-dark);
+      color: var(--gold);
+      border: 3px solid var(--gold);
+      padding: 8px 12px;
+      box-shadow: var(--shadow-hard-sm);
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      letter-spacing: 0.5px;
+    }
+
+    .hud-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    /* Chunky Tactile Pixel Buttons */
+    .px-btn {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      padding: 9px 12px;
+      background: var(--paper-bg);
+      color: var(--ink-dark);
+      border: 3px solid var(--ink-dark);
+      box-shadow: 0 4px 0 var(--ink-dark);
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      user-select: none;
+    }
+    .px-btn:hover {
+      background: #fff9ec;
+    }
+    .px-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--ink-dark);
+    }
+    .px-btn.gold {
+      background: var(--gold);
+      color: #2f1b05;
+      border-color: #3a1f04;
+      box-shadow: 0 4px 0 #3a1f04;
+    }
+    .px-btn.gold:hover { background: #ffd87d; }
+    .px-btn.crimson {
+      background: #a32645;
+      color: #fff6e5;
+      border-color: #310814;
+      box-shadow: 0 4px 0 #310814;
+    }
+    .px-btn.crimson:hover { background: #be3053; }
+    .px-btn.emerald {
+      background: #1ea858;
+      color: #ffffff;
+      border-color: #0b3c1f;
+      box-shadow: 0 4px 0 #0b3c1f;
+    }
+    .px-btn.emerald:hover { background: #26be66; }
+    .px-btn.sm {
+      font-size: 8px;
+      padding: 6px 9px;
+      border-width: 2px;
+      box-shadow: 0 3px 0 var(--ink-dark);
+    }
+    .px-btn.sm:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink-dark);
+    }
+
+    /* ============================================
+       MAIN STAGE
+       ============================================ */
+    .stage {
+      position: relative;
+      z-index: 10;
+      min-height: calc(100vh - 76px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 14px 44px;
+      perspective: 1600px;
+    }
+
+    /* View Visibility */
+    .view-panel {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .view-panel.active {
+      display: flex;
+    }
+
+    /* ============================================
+       1. CLOSED PASSPORT COVER
+       ============================================ */
+    @keyframes idleBob {
+      0%, 100% { transform: translateY(0) rotate(-1deg); }
+      50% { transform: translateY(-9px) rotate(0.5deg); }
+    }
+
+    .cover-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .passport-cover-wrap {
+      perspective: 1400px;
+      animation: idleBob 3.6s ease-in-out infinite;
+    }
+    .passport-cover-wrap.opening {
+      animation: none;
+    }
+
+    .passport-cover {
+      width: 310px;
+      height: 430px;
+      background: linear-gradient(145deg, var(--cover-light), var(--cover-bg) 50%, var(--cover-dark));
+      border: 6px solid #2b0a14;
+      border-radius: 6px 18px 18px 6px;
+      position: relative;
+      cursor: pointer;
+      box-shadow:
+        inset -8px 0 16px rgba(0, 0, 0, 0.35),
+        inset 10px 0 0 #3f1120,
+        14px 16px 0 rgba(18, 28, 22, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 30px 24px 26px;
+      transform-origin: left center;
+      transition: transform 0.65s cubic-bezier(0.22, 0.85, 0.32, 1), filter 0.2s;
+      user-select: none;
+    }
+    .passport-cover:hover {
+      filter: brightness(1.06);
+    }
+    .passport-cover.flipped {
+      transform: rotateY(-125deg);
+      opacity: 0;
+    }
+
+    /* Gold Stitched Inner Border */
+    .cover-stitch {
+      position: absolute;
+      inset: 14px 14px 14px 22px;
+      border: 2px dashed rgba(245, 201, 105, 0.6);
+      border-radius: 3px 10px 10px 3px;
+      pointer-events: none;
+    }
+
+    /* Spine Ribbing */
+    .cover-spine {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 14px;
+      background: repeating-linear-gradient(
+        180deg,
+        #2b0a14 0px,
+        #2b0a14 10px,
+        #4e1828 10px,
+        #4e1828 20px
+      );
+      border-right: 2px solid #2b0a14;
+    }
+
+    /* Gold Corner Protectors */
+    .corner-gold {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border: 4px solid var(--gold);
+      pointer-events: none;
+    }
+    .corner-tr { top: 4px; right: 4px; border-left: none; border-bottom: none; border-top-right-radius: 12px; }
+    .corner-br { bottom: 4px; right: 4px; border-left: none; border-top: none; border-bottom-right-radius: 12px; }
+
+    .cover-top-label {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      color: var(--gold);
+      letter-spacing: 2px;
+      text-align: center;
+      text-shadow: 2px 2px 0 #2b0a14;
+    }
+
+    .cover-title-block {
+      text-align: center;
+      z-index: 2;
+    }
+    .cover-title {
+      font-family: var(--font-pixel);
+      font-size: 20px;
+      color: var(--gold);
+      text-shadow: 3px 3px 0 #2b0a14;
+      letter-spacing: 1px;
+      margin-bottom: 10px;
+    }
+    .cover-subtitle {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: #f8e2ad;
+      letter-spacing: 1.2px;
+      text-shadow: 1px 1px 0 #2b0a14;
+    }
+
+    .cover-emblem {
+      width: 112px;
+      height: 112px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 3px solid rgba(245, 201, 105, 0.7);
+      background: rgba(43, 10, 20, 0.35);
+      box-shadow: inset 0 0 0 3px rgba(245, 201, 105, 0.15);
+      border-radius: 50%;
+    }
+
+    .cover-bottom-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--gold);
+      text-shadow: 1px 1px 0 #2b0a14;
+    }
+    .chip-icon {
+      width: 30px;
+      height: 18px;
+      border: 2px solid var(--gold);
+      background: rgba(245, 201, 105, 0.18);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .chip-icon span {
+      border: 1px solid rgba(245, 201, 105, 0.45);
+    }
+
+    .cover-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .cover-hint {
+      font-size: 16px;
+      color: #eef7ee;
+      background: rgba(26, 46, 34, 0.72);
+      padding: 6px 14px;
+      border: 2px solid rgba(245, 201, 105, 0.55);
+      text-align: center;
+    }
+
+    /* ============================================
+       2. OPEN PASSPORT BOOK SPREAD
+       ============================================ */
+    .passport-book-shell {
+      width: 100%;
+      max-width: 980px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .passport-book {
+      width: 100%;
+      background: var(--cover-bg);
+      border: 6px solid #2b0a14;
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 14px 0 rgba(18, 28, 22, 0.48), 0 22px 38px rgba(0, 0, 0, 0.28);
+      position: relative;
+    }
+
+    .passport-spread {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 0;
+      background: var(--paper-bg);
+      border: 3px solid var(--ink-dark);
+      border-radius: 6px;
+      overflow: hidden;
+      min-height: 520px;
+      position: relative;
+    }
+
+    @media (max-width: 820px) {
+      .passport-spread {
+        grid-template-columns: 1fr;
+      }
+      .page-left {
+        border-right: none !important;
+        border-bottom: 4px dashed var(--paper-line);
+      }
+    }
+
+    .page {
+      padding: 20px 22px;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 27px,
+          rgba(214, 195, 150, 0.26) 28px
+        ),
+        var(--paper-bg);
+      position: relative;
+    }
+
+    .page-left {
+      border-right: 4px solid #c9b587;
+      box-shadow: inset -14px 0 18px -12px rgba(47, 36, 33, 0.25);
+    }
+
+    .page-right {
+      box-shadow: inset 14px 0 18px -12px rgba(47, 36, 33, 0.2);
+    }
+
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 3px double var(--paper-line);
+      padding-bottom: 10px;
+      margin-bottom: 16px;
+    }
+
+    .page-title {
+      font-family: var(--font-pixel);
+      font-size: 11px;
+      color: var(--cover-bg);
+      text-transform: uppercase;
+    }
+
+    .page-code {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--ink-muted);
+      background: var(--paper-shade);
+      padding: 4px 6px;
+      border: 2px solid var(--paper-line);
+    }
+
+    /* Student ID Card */
+    .id-card {
+      background: #fff9eb;
+      border: 3px solid var(--ink-dark);
+      box-shadow: var(--shadow-hard-sm);
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .id-top {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .avatar-box {
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      background: #dcece2;
+      border: 3px solid var(--ink-dark);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      cursor: pointer;
+      position: relative;
+      box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12);
+      transition: transform 0.1s;
+    }
+    .avatar-box:hover { transform: scale(1.05); }
+    .avatar-hint {
+      position: absolute;
+      bottom: -8px;
+      right: -6px;
+      background: var(--gold);
+      border: 2px solid var(--ink-dark);
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      padding: 2px 4px;
+    }
+
+    .id-fields {
+      flex: 1;
+      min-width: 0;
+    }
+    .id-label {
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+      display: block;
+    }
+    .id-input {
+      width: 100%;
+      font-family: var(--font-body);
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      background: var(--paper-bg);
+      border: 2px solid var(--paper-line);
+      padding: 4px 8px;
+      outline: none;
+    }
+    .id-input:focus {
+      border-color: var(--cover-bg);
+      background: #fff;
+    }
+
+    .rank-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      background: var(--cover-bg);
+      color: var(--gold);
+      padding: 5px 8px;
+      border: 2px solid var(--ink-dark);
+      margin-top: 8px;
+    }
+
+    /* Pixel XP Bar */
+    .xp-wrap {
+      margin-top: 10px;
+    }
+    .xp-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      margin-bottom: 5px;
+      color: var(--ink-dark);
+    }
+    .xp-bar {
+      width: 100%;
+      height: 16px;
+      background: #e4d7b7;
+      border: 3px solid var(--ink-dark);
+      overflow: hidden;
+      padding: 1px;
+    }
+    .xp-fill {
+      height: 100%;
+      background: repeating-linear-gradient(
+        90deg,
+        #16a34a 0px,
+        #16a34a 10px,
+        #22c55e 10px,
+        #22c55e 14px
+      );
+      transition: width 0.45s cubic-bezier(0.25, 0.9, 0.35, 1);
+    }
+
+    .id-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .mini-stat {
+      background: #fff9eb;
+      border: 3px solid var(--ink-dark);
+      padding: 10px;
+      text-align: center;
+      box-shadow: var(--shadow-hard-sm);
+    }
+    .mini-stat-val {
+      font-family: var(--font-pixel);
+      font-size: 16px;
+      color: var(--cover-bg);
+      margin-bottom: 4px;
+    }
+    .mini-stat-lbl {
+      font-size: 13px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .id-backup-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .mrz-code {
+      margin-top: 14px;
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      line-height: 1.4;
+      letter-spacing: 1px;
+      color: #6b5d4d;
+      background: rgba(214, 195, 150, 0.25);
+      border-top: 2px dashed var(--paper-line);
+      padding: 8px;
+      word-break: break-all;
+    }
+
+    /* Stamps Grid */
+    .stamps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+      gap: 16px;
+      padding: 6px 2px;
+    }
+
+    .stamp-card {
+      position: relative;
+      padding: 14px 10px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.55);
+      transition: transform 0.16s ease, filter 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 142px;
+      user-select: none;
+    }
+    .stamp-card:hover {
+      transform: scale(1.06) rotate(0deg) !important;
+      filter: contrast(1.08);
+      z-index: 5;
+    }
+
+    /* Stamp shapes */
+    .stamp-round {
+      border: 4px double currentColor;
+      border-radius: 50%;
+      width: 150px;
+      height: 150px;
+      margin: 0 auto;
+    }
+    .stamp-rect {
+      border: 4px solid currentColor;
+      outline: 2px dashed currentColor;
+      outline-offset: -8px;
+      border-radius: 4px;
+    }
+    .stamp-pill {
+      border: 4px solid currentColor;
+      border-radius: 26px;
+      outline: 2px dotted currentColor;
+      outline-offset: -7px;
+    }
+    .stamp-oct {
+      border: 4px double currentColor;
+      border-radius: 18px 4px 18px 4px;
+    }
+
+    .stamp-ink-0 { color: #b91c1c; }
+    .stamp-ink-1 { color: #1d4ed8; }
+    .stamp-ink-2 { color: #047857; }
+    .stamp-ink-3 { color: #7e22ce; }
+    .stamp-ink-4 { color: #c2410c; }
+
+    .stamp-module-name {
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      line-height: 1.35;
+      text-transform: uppercase;
+      margin: 4px 0;
+      word-break: break-word;
+    }
+    .stamp-date {
+      font-size: 12px;
+      font-weight: 700;
+      opacity: 0.82;
+    }
+    .stamp-grade-pill {
+      margin-top: 6px;
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      padding: 3px 8px;
+      border: 2px solid currentColor;
+      background: rgba(255, 255, 255, 0.72);
+    }
+
+    .stamp-add-slot {
+      border: 3px dashed #9d8b6b;
+      background: rgba(255, 250, 236, 0.5);
+      color: #6f5f47;
+      min-height: 142px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      padding: 12px;
+      text-align: center;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .stamp-add-slot:hover {
+      background: #fff9e6;
+      border-color: var(--cover-bg);
+      color: var(--cover-bg);
+    }
+    .stamp-add-plus {
+      font-family: var(--font-pixel);
+      font-size: 20px;
+    }
+    .stamp-add-txt {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      line-height: 1.4;
+    }
+
+    /* ============================================
+       3. MODULE ABILITIES / STATS PAGE
+       ============================================ */
+    .module-page-inner {
+      background: var(--paper-bg);
+      border: 3px solid var(--ink-dark);
+      border-radius: 6px;
+      padding: 20px 22px;
+      min-height: 520px;
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          transparent,
+          transparent 27px,
+          rgba(214, 195, 150, 0.24) 28px
+        );
+    }
+
+    .module-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .module-hero {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: #fff9eb;
+      border: 3px solid var(--ink-dark);
+      box-shadow: var(--shadow-hard-sm);
+      padding: 16px;
+      margin-bottom: 18px;
+    }
+
+    .module-title {
+      font-family: var(--font-pixel);
+      font-size: 14px;
+      color: var(--cover-bg);
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+    .module-subtitle {
+      font-size: 16px;
+      color: var(--ink-muted);
+      font-weight: 600;
+    }
+
+    .overall-grade-box {
+      min-width: 94px;
+      text-align: center;
+      border: 3px solid var(--ink-dark);
+      padding: 10px 14px;
+      background: var(--paper-bg);
+      box-shadow: var(--shadow-hard-sm);
+    }
+    .overall-grade-lbl {
+      font-family: var(--font-pixel);
+      font-size: 7px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+    .overall-grade-val {
+      font-family: var(--font-pixel);
+      font-size: 24px;
+    }
+
+    /* RPG Ability Rows */
+    .abilities-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .ability-row {
+      background: #fffdf5;
+      border: 3px solid var(--ink-dark);
+      box-shadow: var(--shadow-hard-sm);
+      padding: 12px 14px;
+      transition: transform 0.12s;
+    }
+    .ability-row:hover {
+      transform: translateX(3px);
+    }
+
+    .ability-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .ability-icon {
+      font-size: 22px;
+      width: 38px;
+      height: 38px;
+      border: 2px solid var(--ink-dark);
+      background: var(--paper-shade);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .ability-info {
+      flex: 1;
+      min-width: 190px;
+    }
+    .ability-name {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink-dark);
+      margin-bottom: 6px;
+    }
+
+    /* Segmented Pixel Stat Bar */
+    .stat-segments {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 3px;
+      max-width: 320px;
+    }
+    .stat-seg {
+      height: 12px;
+      border: 2px solid var(--ink-dark);
+      background: #e5dac0;
+      transition: background 0.25s ease;
+    }
+
+    .grade-btn {
+      font-family: var(--font-pixel);
+      font-size: 10px;
+      padding: 8px 10px;
+      border: 3px solid var(--ink-dark);
+      box-shadow: 0 3px 0 var(--ink-dark);
+      cursor: pointer;
+      min-width: 98px;
+      text-align: center;
+      user-select: none;
+    }
+    .grade-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--ink-dark);
+    }
+
+    .note-toggle-btn {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      padding: 6px 8px;
+      background: var(--paper-shade);
+      border: 2px solid var(--ink-dark);
+      cursor: pointer;
+      color: var(--ink-dark);
+    }
+
+    .ability-note {
+      margin-top: 10px;
+      padding: 9px 12px;
+      background: #f5ebd1;
+      border-left: 4px solid var(--cover-bg);
+      font-size: 15px;
+      line-height: 1.45;
+      color: #3f3028;
+      display: none;
+    }
+    .ability-note.open {
+      display: block;
+    }
+
+    /* Add ability inline form */
+    .add-ability-box {
+      background: #f7eed5;
+      border: 3px dashed #8f7b58;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .px-input {
+      font-family: var(--font-body);
+      font-size: 16px;
+      padding: 7px 10px;
+      border: 2px solid var(--ink-dark);
+      background: #fff;
+      color: var(--ink-dark);
+      outline: none;
+    }
+    .px-input:focus {
+      border-color: var(--cover-bg);
+    }
+
+    /* Diegetic Bottom Ribbon Tabs */
+    .ribbon-nav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .ribbon-tab {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      padding: 8px 12px;
+      background: #87233f;
+      color: var(--gold);
+      border: 3px solid #2b0a14;
+      box-shadow: 0 4px 0 #2b0a14;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .ribbon-tab:hover { background: #a22d4e; }
+    .ribbon-tab.active {
+      background: var(--gold);
+      color: #2b0a14;
+      transform: translateY(-2px);
+    }
+
+    /* ============================================
+       MODAL: CHECKPOINT FEEDER & GUIDE
+       ============================================ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 22, 18, 0.72);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .retro-modal {
+      width: 100%;
+      max-width: 680px;
+      background: var(--paper-bg);
+      border: 5px solid var(--ink-dark);
+      box-shadow: 10px 10px 0 rgba(0, 0, 0, 0.45);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-head {
+      background: var(--cover-bg);
+      color: var(--gold);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 4px solid var(--ink-dark);
+      font-family: var(--font-pixel);
+      font-size: 10px;
+    }
+
+    .modal-body {
+      padding: 16px;
+    }
+
+    .terminal-textarea {
+      width: 100%;
+      min-height: 190px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.45;
+      padding: 12px;
+      background: #1c2420;
+      color: #b7f7c9;
+      border: 4px solid var(--ink-dark);
+      outline: none;
+      resize: vertical;
+      margin: 10px 0;
+    }
+    .terminal-textarea::placeholder {
+      color: #6b8e78;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    .guide-code {
+      background: #1c2420;
+      color: #b7f7c9;
+      padding: 12px;
+      border: 3px solid var(--ink-dark);
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      margin: 10px 0;
+    }
+
+    /* ============================================
+       STAMP SLAM OVERLAY & INK PARTICLES
+       ============================================ */
+    .stamp-slam-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(15, 22, 18, 0.45);
+      pointer-events: none;
+    }
+    .stamp-slam-overlay.active {
+      display: flex;
+    }
+
+    @keyframes stampSlam {
+      0% { transform: scale(3.4) rotate(-28deg); opacity: 0; }
+      55% { transform: scale(0.92) rotate(-8deg); opacity: 1; }
+      72% { transform: scale(1.06) rotate(-10deg); opacity: 1; }
+      100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+    }
+
+    .slam-badge {
+      padding: 24px 30px;
+      border: 7px double #b91c1c;
+      background: rgba(255, 245, 230, 0.96);
+      color: #b91c1c;
+      text-align: center;
+      font-family: var(--font-pixel);
+      box-shadow: 8px 8px 0 rgba(0, 0, 0, 0.35);
+      animation: stampSlam 0.45s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+    }
+    .slam-title { font-size: 18px; margin-bottom: 8px; }
+    .slam-sub { font-size: 9px; color: #3a0f1b; }
+
+    .ink-particle {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background: #b91c1c;
+      z-index: 210;
+      pointer-events: none;
+    }
+
+    /* Toast Notification (never use alert()) */
+    .toast-msg {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: var(--ink-dark);
+      color: var(--gold);
+      border: 3px solid var(--gold);
+      font-family: var(--font-pixel);
+      font-size: 9px;
+      padding: 10px 16px;
+      z-index: 300;
+      box-shadow: var(--shadow-hard);
+      transition: transform 0.25s ease;
+      text-align: center;
+      max-width: 92vw;
+    }
+    .toast-msg.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Grade Color Utility Classes */
+    .g-S { color: #b47d00; background: var(--grade-s-bg); }
+    .g-A { color: #15803d; background: var(--grade-a-bg); }
+    .g-B { color: #0369a1; background: var(--grade-b-bg); }
+    .g-C { color: #b45309; background: var(--grade-c-bg); }
+    .g-D { color: #be123c; background: var(--grade-d-bg); }
+
+    .seg-S { background: var(--grade-s) !important; }
+    .seg-A { background: var(--grade-a) !important; }
+    .seg-B { background: var(--grade-b) !important; }
+    .seg-C { background: var(--grade-c) !important; }
+    .seg-D { background: var(--grade-d) !important; }
+
+    /* ============================================
+       COURSE / PROFESSOR / SPACED-REVIEW EXTENSIONS
+       ============================================ */
+    .directory-page {
+      background: var(--paper-bg);
+      border: 3px solid var(--ink-dark);
+      border-radius: 6px;
+      padding: 20px 22px;
+      min-height: 520px;
+      background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(214,195,150,.24) 28px);
+    }
+    .directory-topbar, .course-actions, .review-summary, .professor-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 9px;
+      margin-bottom: 16px;
+    }
+    .directory-title {
+      color: var(--cover-bg);
+      font-family: var(--font-pixel);
+      font-size: 15px;
+      line-height: 1.6;
+      margin-bottom: 6px;
+    }
+    .directory-subtitle { color: var(--ink-muted); font-size: 16px; margin-bottom: 18px; }
+    .directory-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin: 12px 0 18px;
+    }
+    .directory-card {
+      text-align: left;
+      padding: 14px;
+      background: #fffdf5;
+      border: 3px solid var(--ink-dark);
+      box-shadow: var(--shadow-hard-sm);
+      color: var(--ink-dark);
+      cursor: pointer;
+      font-family: var(--font-body);
+      transition: transform .12s, background .12s;
+      min-height: 112px;
+    }
+    .directory-card:hover { transform: translateY(-2px); background: #fff9e6; }
+    .directory-card-title { display:block; font-size:19px; font-weight:700; margin-bottom:7px; }
+    .directory-card-meta { display:block; font-size:14px; color:var(--ink-muted); line-height:1.45; }
+    .directory-card-grade { display:inline-block; margin-top:9px; padding:4px 7px; border:2px solid currentColor; font-family:var(--font-pixel); font-size:9px; }
+    .empty-state {
+      border: 3px dashed var(--paper-line);
+      background: rgba(255,255,255,.45);
+      padding: 22px;
+      text-align: center;
+      color: var(--ink-muted);
+      line-height: 1.55;
+      margin: 12px 0;
+    }
+    .stamp-due-label {
+      margin-top: 7px;
+      padding: 4px 6px;
+      max-width: 138px;
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 700;
+      color: #5b2b0c;
+      background: #ffedc2;
+      border: 2px solid #9c6b26;
+    }
+    .stamp-due-label.ok { color:#14532d; background:#dcfce7; border-color:#15803d; }
+    .stamp-due-label.late { color:#9f1239; background:#ffe4e6; border-color:#be123c; }
+    .course-actions {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      align-items: stretch;
+      gap: 12px;
+      margin: 0 0 14px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    .course-action-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 13px;
+      background: #fff9eb;
+      border: 3px solid var(--ink-dark);
+      box-shadow: var(--shadow-hard-sm);
+    }
+    .course-action-card .action-main {
+      width: 100%;
+      min-height: 48px;
+      justify-content: center;
+      font-size: 9px;
+      line-height: 1.5;
+    }
+    .course-action-card p {
+      color: var(--ink-muted);
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .course-action-card.reset-card { background: #fff2ed; }
+    .px-btn:disabled {
+      opacity:.42;
+      cursor:not-allowed;
+      filter:grayscale(.7);
+      transform:none !important;
+    }
+    .review-summary {
+      padding: 10px 12px;
+      background: #fff9eb;
+      border: 2px solid var(--paper-line);
+      color: var(--ink-muted);
+      font-size: 15px;
+      line-height: 1.4;
+    }
+    .ability-review-line {
+      display:flex;
+      flex-wrap:wrap;
+      align-items:center;
+      gap:6px;
+      margin-top:10px;
+      padding-top:9px;
+      border-top:1px dashed var(--paper-line);
+    }
+    .ability-review-meta { color:var(--ink-muted); font-size:13px; margin-right:auto; }
+    .review-btn {
+      border:2px solid var(--ink-dark);
+      padding:5px 7px;
+      font-family:var(--font-pixel);
+      font-size:7px;
+      cursor:pointer;
+      background:#fff;
+      color:var(--ink-dark);
+    }
+    .review-btn:hover { filter:brightness(.95); transform:translateY(-1px); }
+    .review-btn.again { background:#ffe4e6; }
+    .review-btn.hard { background:#fef3c7; }
+    .review-btn.good { background:#dcfce7; }
+    .review-btn.easy { background:#dbeafe; }
+    .prompt-modal .retro-modal { max-width:820px; }
+    .prompt-modal .terminal-textarea { min-height:310px; }
+    .course-context-label {
+      font-size:13px;
+      color:var(--ink-muted);
+      margin-top:5px;
+      line-height:1.4;
+    }
+    .due-chip {
+      display:inline-block;
+      padding:3px 7px;
+      margin-left:5px;
+      font-size:11px;
+      border:1px solid currentColor;
+      background:#fff;
+    }
+    @media (max-width: 820px) {
+      .course-actions { grid-template-columns: 1fr; }
+      .course-action-card { padding: 11px; }
+      .course-action-card .action-main { min-height: 44px; }
+    }
+    @media (max-width: 640px) {
+      .directory-page { padding:14px; }
+      .directory-title { font-size:12px; }
+      .stamp-due-label { font-size:10px; }
+      .ability-review-meta { flex-basis:100%; }
+      .course-action-card p { font-size:14px; }
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Decorative Pixel Desk Props -->
+  <svg class="desk-prop prop-coffee" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+    <rect x="3" y="5" width="9" height="8" fill="#fbf3de"/>
+    <rect x="2" y="5" width="1" height="8" fill="#2f2421"/>
+    <rect x="12" y="5" width="1" height="8" fill="#2f2421"/>
+    <rect x="3" y="13" width="9" height="1" fill="#2f2421"/>
+    <rect x="3" y="4" width="9" height="1" fill="#2f2421"/>
+    <rect x="4" y="6" width="7" height="2" fill="#6f4e37"/>
+    <rect x="13" y="6" width="2" height="1" fill="#2f2421"/>
+    <rect x="14" y="7" width="1" height="4" fill="#2f2421"/>
+    <rect x="13" y="11" width="2" height="1" fill="#2f2421"/>
+    <rect x="5" y="1" width="1" height="2" fill="#ffffff" opacity="0.7"/>
+    <rect x="8" y="0" width="1" height="3" fill="#ffffff" opacity="0.7"/>
+    <rect x="10" y="2" width="1" height="1" fill="#ffffff" opacity="0.7"/>
+  </svg>
+
+  <svg class="desk-prop prop-stetho" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges">
+    <rect x="3" y="2" width="2" height="2" fill="#f5c969"/>
+    <rect x="10" y="2" width="2" height="2" fill="#f5c969"/>
+    <rect x="3" y="4" width="1" height="4" fill="#d4d4d8"/>
+    <rect x="11" y="4" width="1" height="4" fill="#d4d4d8"/>
+    <rect x="4" y="8" width="7" height="1" fill="#2f2421"/>
+    <rect x="7" y="9" width="1" height="3" fill="#2f2421"/>
+    <rect x="6" y="12" width="3" height="1" fill="#2f2421"/>
+    <rect x="10" y="11" width="3" height="3" fill="#d4d4d8"/>
+    <rect x="11" y="12" width="1" height="1" fill="#5a1c2d"/>
+  </svg>
+
+  <!-- Top HUD Bar -->
+  <header class="hud-bar">
+    <div class="hud-brand">
+      <span>✚</span>
+      <span>PASSEPORT MÉDICAL</span>
+    </div>
+    <div class="hud-controls">
+      <button class="px-btn gold sm" onclick="openFeederModal()">📥 CHECKPOINT</button>
+      <button class="px-btn sm" onclick="openGuideModal()">📖 FORMAT</button>
+      <button class="px-btn sm" id="soundToggleBtn" onclick="toggleSound()">🔊 SFX: ON</button>
+    </div>
+  </header>
+
+  <!-- Main Stage -->
+  <main class="stage">
+
+    <!-- VIEW 1: CLOSED PASSPORT COVER -->
+    <section id="view-cover" class="view-panel active">
+      <div class="cover-stage">
+        <div class="passport-cover-wrap" id="coverWrap">
+          <div class="passport-cover" id="passportCover" onclick="openPassportFromCover()">
+            <div class="cover-spine"></div>
+            <div class="cover-stitch"></div>
+            <div class="corner-gold corner-tr"></div>
+            <div class="corner-gold corner-br"></div>
+
+            <div class="cover-top-label">FACULTÉ DE MÉDECINE · RPG</div>
+
+            <div class="cover-title-block">
+              <div class="cover-title">MÉDECINE</div>
+              <div class="cover-subtitle">PASSEPORT MÉDICAL</div>
+            </div>
+
+            <!-- Pixel Caduceus / Heart Emblem -->
+            <div class="cover-emblem">
+              <svg width="78" height="78" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                <rect x="3" y="3" width="4" height="3" fill="#f5c969"/>
+                <rect x="9" y="3" width="4" height="3" fill="#f5c969"/>
+                <rect x="2" y="4" width="12" height="3" fill="#f5c969"/>
+                <rect x="3" y="7" width="10" height="2" fill="#f5c969"/>
+                <rect x="4" y="9" width="8" height="2" fill="#f5c969"/>
+                <rect x="5" y="11" width="6" height="1" fill="#f5c969"/>
+                <rect x="6" y="12" width="4" height="1" fill="#f5c969"/>
+                <rect x="7" y="13" width="2" height="1" fill="#f5c969"/>
+                <!-- Medical Cross Cutout -->
+                <rect x="7" y="5" width="2" height="6" fill="#5a1c2d"/>
+                <rect x="5" y="7" width="6" height="2" fill="#5a1c2d"/>
+              </svg>
+            </div>
+
+            <div class="cover-bottom-bar">
+              <div class="chip-icon"><span></span><span></span><span></span><span></span></div>
+              <span id="coverStampCount">1 TAMPON</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cover-actions">
+          <button class="px-btn gold" onclick="openPassportFromCover()">📖 OUVRIR LE PASSEPORT</button>
+          <button class="px-btn crimson" onclick="openFeederModal()">📥 FEEDER UN CHECKPOINT</button>
+        </div>
+
+        <div class="cover-hint">
+          Clique sur le passeport pour l'ouvrir, ou colle un résultat CHECKPOINT pour tamponner un nouveau module !
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: OPEN PASSPORT SPREAD -->
+    <section id="view-spread" class="view-panel">
+      <div class="passport-book-shell">
+        <div class="passport-book">
+          <div class="passport-spread">
+
+            <!-- LEFT PAGE: Student ID Card -->
+            <div class="page page-left">
+              <div class="page-header">
+                <div class="page-title">🪪 Dossier Étudiant</div>
+                <div class="page-code">ID · MED-2026</div>
+              </div>
+
+              <div class="id-card">
+                <div class="id-top">
+                  <div class="avatar-box" onclick="cycleAvatar()" title="Cliquer pour changer d'avatar">
+                    <span id="studentAvatar">🩺</span>
+                    <span class="avatar-hint">↻</span>
+                  </div>
+                  <div class="id-fields">
+                    <label class="id-label" for="studentNameInput">NOM DE L'ÉTUDIANT</label>
+                    <input type="text" id="studentNameInput" class="id-input" value="Dr. Junior" onchange="saveStudentProfile()" />
+                    <label class="id-label" for="studentYearInput" style="margin-top:6px;">ANNÉE / PROMO</label>
+                    <input type="text" id="studentYearInput" class="id-input" style="font-size:15px;" value="5e Année · Pédiatrie" onchange="saveStudentProfile()" />
+                  </div>
+                </div>
+
+                <div>
+                  <span class="rank-badge" id="studentRankBadge">⭐ EXTERNE</span>
+                </div>
+
+                <div class="xp-wrap">
+                  <div class="xp-meta">
+                    <span id="studentXpText">0 XP</span>
+                    <span id="studentNextRank">PROCHAIN RANG</span>
+                  </div>
+                  <div class="xp-bar">
+                    <div class="xp-fill" id="studentXpFill" style="width: 0%;"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="id-stats-grid">
+                <div class="mini-stat">
+                  <div class="mini-stat-val" id="statModulesCount">0</div>
+                  <div class="mini-stat-lbl">Cours enregistrés</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="mini-stat-val" id="statAbilitiesCount">0</div>
+                  <div class="mini-stat-lbl">Compétences</div>
+                </div>
+                <div class="mini-stat">
+                  <div class="mini-stat-val" id="statDueCount">0</div>
+                  <div class="mini-stat-lbl">À réviser</div>
+                </div>
+              </div>
+
+              <div class="id-backup-row">
+                <button class="px-btn sm" onclick="exportBackupJSON()">💾 Exporter</button>
+                <button class="px-btn sm gold" onclick="openCryptoModal('export')">🔐 Export chiffré</button>
+                <button class="px-btn sm" onclick="restorePreviousSnapshot()">↶ Récupérer auto</button>
+                <label class="px-btn sm" style="cursor:pointer;">
+                  📂 Restaurer
+                  <input id="backupFileInput" type="file" accept=".json,application/json" style="display:none;" onchange="importBackupJSON(event)" />
+                </label>
+              </div>
+              <div id="storageStatus" class="course-context-label" role="status" aria-live="polite" style="margin-top:9px;">Initialisation de la sauvegarde automatique…</div>
+              <div class="course-context-label" style="margin-top:5px;">Sauvegarde locale automatique (IndexedDB + copie de secours). L’export chiffré protège le fichier externe ; les données locales du navigateur ne sont pas chiffrées par défaut.</div>
+
+              <div class="mrz-code" id="mrzCode">
+                P&lt;MAR&lt;PASSEPORT&lt;&lt;MEDICAL&lt;&lt;RPG&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br />
+                MED2026&lt;&lt;STAMP01&lt;&lt;COMPETENCES&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;
+              </div>
+            </div>
+
+            <!-- RIGHT PAGE: Stamps Grid -->
+            <div class="page page-right">
+              <div class="page-header">
+                <div class="page-title">💮 Pages à Tampons</div>
+                <div class="page-code">VISAS / MODULES</div>
+              </div>
+
+              <div class="stamps-grid" id="stampsGrid">
+                <!-- Stamps dynamically rendered here -->
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Ribbon Navigation -->
+        <nav class="ribbon-nav">
+          <button class="ribbon-tab" onclick="showCoverView()">📕 Couverture</button>
+          <button class="ribbon-tab active" onclick="showSpreadView()">💮 Tampons</button>
+          <button class="ribbon-tab" onclick="openFeederModal()">📥 Nouveau Checkpoint</button>
+          <button class="ribbon-tab" onclick="openGuideModal()">📖 Guide Format</button>
+        </nav>
+      </div>
+    </section>
+
+
+    <!-- VIEW 3: SPECIALTY PASSPORT / PROFESSOR DIRECTORY -->
+    <section id="view-specialty" class="view-panel">
+      <div class="passport-book-shell">
+        <div class="passport-book">
+          <div class="directory-page">
+            <div class="directory-topbar">
+              <button class="px-btn sm" onclick="showSpreadView()">← Retour aux tampons</button>
+              <button class="px-btn sm crimson" onclick="openFeederModal()">📥 Importer un checkpoint</button>
+            </div>
+            <div class="directory-title" id="specialtyTitle">PÉDIATRIE</div>
+            <div class="directory-subtitle" id="specialtySubtitle">Passeport de spécialité · Choisis un professeur.</div>
+            <div class="page-header"><div class="page-title">👨‍⚕️ Professeurs</div><div class="page-code">RÉPERTOIRE</div></div>
+            <div class="directory-grid" id="professorGrid"></div>
+            <div class="empty-state" id="specialtyEmpty" hidden>Aucun cours n'a encore été enregistré dans cette spécialité. Importe un checkpoint pour créer le premier passeport de cours.</div>
+          </div>
+        </div>
+        <nav class="ribbon-nav">
+          <button class="ribbon-tab" onclick="showCoverView()">📕 Couverture</button>
+          <button class="ribbon-tab active" onclick="showSpreadView()">💮 Tampons</button>
+          <button class="ribbon-tab" onclick="openFeederModal()">📥 Nouveau Checkpoint</button>
+          <button class="ribbon-tab" onclick="openGuideModal()">📖 Guide Format</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- VIEW 4: PROFESSOR PASSPORT / COURSE DIRECTORY -->
+    <section id="view-professor" class="view-panel">
+      <div class="passport-book-shell">
+        <div class="passport-book">
+          <div class="directory-page">
+            <div class="directory-topbar">
+              <button class="px-btn sm" onclick="showSpecialtyView()">← Retour aux professeurs</button>
+              <button class="px-btn sm crimson" onclick="openFeederModal()">📥 Importer un checkpoint</button>
+            </div>
+            <div class="directory-title" id="professorTitle">PROFESSEUR</div>
+            <div class="directory-subtitle" id="professorSubtitle">Choisis le cours à consulter.</div>
+            <div class="page-header"><div class="page-title">📚 Cours</div><div class="page-code">PASSEPORT ENSEIGNANT</div></div>
+            <div class="directory-grid" id="courseGrid"></div>
+            <div class="empty-state" id="professorEmpty" hidden>Aucun cours enregistré pour ce professeur.</div>
+          </div>
+        </div>
+        <nav class="ribbon-nav">
+          <button class="ribbon-tab" onclick="showCoverView()">📕 Couverture</button>
+          <button class="ribbon-tab active" onclick="showSpreadView()">💮 Tampons</button>
+          <button class="ribbon-tab" onclick="openFeederModal()">📥 Nouveau Checkpoint</button>
+          <button class="ribbon-tab" onclick="openGuideModal()">📖 Guide Format</button>
+        </nav>
+      </div>
+    </section>
+
+    <!-- VIEW 5: COURSE ABILITIES / STATS PAGE -->
+    <section id="view-module" class="view-panel">
+      <div class="passport-book-shell">
+        <div class="passport-book">
+          <div class="module-page-inner">
+
+            <div class="module-topbar">
+              <button class="px-btn sm" onclick="openProfessorView(currentSpecialty,currentProfessor)">← Retour aux cours</button>
+              <button class="px-btn sm crimson" onclick="deleteCurrentModule()">🗑️ Supprimer le cours</button>
+            </div>
+
+            <div class="module-hero">
+              <div>
+                <div class="module-title" id="modTitle">Pédiatrie</div>
+                <div class="module-subtitle" id="modSubtitle">Sous-titre</div>
+                <div class="course-context-label" id="modContext">Spécialité · Professeur</div>
+              </div>
+              <div class="overall-grade-box" id="modOverallBox">
+                <div class="overall-grade-lbl">MAÎTRISE</div>
+                <div class="overall-grade-val" id="modOverallGrade">A</div>
+              </div>
+            </div>
+
+            <div class="course-actions" aria-label="Actions du cours">
+              <article class="course-action-card">
+                <button class="px-btn emerald action-main" onclick="generateCourseActionPrompt('review')">🔁 RÉVISER</button>
+                <p>Teste les compétences à revoir. L'IA pose une question à la fois et corrige tes réponses.</p>
+              </article>
+              <article class="course-action-card">
+                <button class="px-btn gold action-main" onclick="generateCourseActionPrompt('continue')">▶ CONTINUER</button>
+                <p>Reprend le cours à partir du dernier checkpoint, sans recommencer ce qui est déjà maîtrisé.</p>
+              </article>
+              <article class="course-action-card reset-card">
+                <button class="px-btn crimson action-main" onclick="resetCurrentCourse()">↺ RESET</button>
+                <p>Efface la progression de ce cours et recommence depuis le début. Une confirmation est demandée.</p>
+              </article>
+            </div>
+            <div class="review-summary" id="courseReviewSummary">Les échéances de révision apparaîtront ici.</div>
+
+            <div class="abilities-list" id="abilitiesList">
+              <!-- Abilities dynamically rendered -->
+            </div>
+
+            <!-- Add Ability Inline Form -->
+            <div class="add-ability-box">
+              <input type="text" id="newAbilityName" class="px-input" style="flex:2; min-width:160px;" placeholder="Nouvelle compétence..." />
+              <select id="newAbilityGrade" class="px-input" style="flex:0 0 110px;">
+                <option value="S">Niveau S</option>
+                <option value="A">Niveau A</option>
+                <option value="B">Niveau B</option>
+                <option value="C">Niveau C</option>
+                <option value="D" selected>Niveau D · À évaluer</option>
+              </select>
+              <input type="text" id="newAbilityNote" class="px-input" style="flex:2; min-width:160px;" placeholder="Note clinique (optionnel)" />
+              <button class="px-btn emerald sm" onclick="addAbilityToCurrent()">+ Ajouter</button>
+            </div>
+
+          </div>
+        </div>
+
+        <nav class="ribbon-nav">
+          <button class="ribbon-tab" onclick="showCoverView()">📕 Couverture</button>
+          <button class="ribbon-tab" onclick="showSpreadView()">💮 Tampons</button>
+          <button class="ribbon-tab" onclick="openFeederModal()">📥 Nouveau Checkpoint</button>
+          <button class="ribbon-tab" onclick="openGuideModal()">📖 Guide Format</button>
+        </nav>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- CHECKPOINT FEEDER MODAL -->
+  <div class="modal-backdrop" id="feederModal">
+    <div class="retro-modal">
+      <div class="modal-head">
+        <span>📥 CHECKPOINT FEEDER · TERMINAL</span>
+        <button class="px-btn sm" onclick="closeFeederModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:16px; line-height:1.4; margin-bottom:6px;">
+          Colle le JSON produit par DeepSeek. Le checkpoint sera rangé dans la spécialité, le professeur et le cours correspondants. Un checkpoint du même cours met à jour son passeport au lieu de créer un doublon.
+        </p>
+
+        <textarea id="checkpointInput" class="terminal-textarea" placeholder='JSON attendu :
+{
+  "matiere": "Pédiatrie",
+  "sous_titre": "Cours : Croissance | Professeur : Pr. Nom",
+  "abilities": [
+    { "name": "Courbes de croissance", "niveau": "B", "note": "Interpréter les trajectoires et les cassures de couloir." },
+    { "name": "__META_CONTINUITY__", "niveau": "S", "note": "STYLE_LOCK: ... | STYLE_EXAMPLES: ... | LEARNING_STATE: ... | SESSION_STATE: ... | NEXT_ACTION: ..." }
+  ]
+}
+
+Spécialités autorisées : Pédiatrie, Néphrologie, Urologie, Gynécologie.'></textarea>
+
+        <div class="modal-actions">
+          <div style="display:flex; flex-wrap:wrap; gap:8px;">
+            <button class="px-btn sm" onclick="loadSampleCheckpoint()">🧪 Charger Exemple CHECKPOINT</button>
+            <button class="px-btn sm" onclick="copyPromptTemplate()">📋 Copier le Prompt Modèle</button>
+          </div>
+          <button class="px-btn emerald" onclick="submitCheckpoint()">💮 TAMPONNER !</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FORMAT GUIDE MODAL -->
+  <div class="modal-backdrop" id="guideModal">
+    <div class="retro-modal">
+      <div class="modal-head">
+        <span>📖 GUIDE FORMAT & PROMPT CHECKPOINT</span>
+        <button class="px-btn sm" onclick="closeGuideModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:16px; line-height:1.45;">
+          Copie ce prompt à la fin d'une session d'étude avec n'importe quelle IA pour générer un bloc compatible avec ton <strong>Passeport Médical</strong> :
+        </p>
+        <div class="guide-code" id="promptTemplateBox">GÉNÈRE UN CHECKPOINT STRICTEMENT AU FORMAT JSON, SANS TEXTE AUTOUR.
+
+RÈGLES :
+- "matiere" doit être exactement l'une des quatre valeurs : "Pédiatrie", "Néphrologie", "Urologie", "Gynécologie". Aucune autre matière n'est autorisée.
+- "sous_titre" doit suivre exactement ce format : "Cours : TITRE DU COURS | Professeur : NOM DU PROFESSEUR".
+- "abilities" contient une compétence par objet, avec name, niveau (S/A/B/C/D) et note. Lors d’une mise à jour, conserve la liste complète des compétences déjà enregistrées : toute compétence non réévaluée reste présente avec son niveau antérieur. Un checkpoint partiel ne doit jamais faire disparaître des compétences.
+- Ajoute obligatoirement un objet technique {"name":"__META_CONTINUITY__","niveau":"S","note":"STYLE_LOCK: ... | STYLE_EXAMPLES: ... | LEARNING_STATE: ... | SESSION_STATE: ... | NEXT_ACTION: ..."}. Il ne s'agit pas d'une compétence médicale.
+- Le Style Lock doit préserver le style pédagogique réellement observé, et non un profil générique. Conserve les exemples stylistiques existants si un ancien checkpoint est fourni.
+- Si l’ancien checkpoint contient PASSPORT_REVIEW_STATE_V1 dans la note de __META_CONTINUITY__, reproduis ce marqueur exactement. Ne le supprime pas, ne le réinitialise pas et n’invente pas de données de révision.
+- Ne surévalue aucune compétence. Une notion expliquée mais non testée ne peut pas être déclarée maîtrisée.
+- Le JSON doit contenir exactement les trois clés racines : matiere, sous_titre, abilities. Le champ matiere doit reprendre exactement la spécialité du cours sélectionné et elle doit être l’une de ces quatre valeurs : Pédiatrie, Néphrologie, Urologie, Gynécologie. Ne déduis jamais une autre spécialité. Si la spécialité n’est pas fournie ou verrouillée, demande une précision. Le site refuse toute autre valeur.
+
+SCHÉMA :
+{
+  "matiere": "Pédiatrie",
+  "sous_titre": "Cours : Nom du cours | Professeur : Pr. Nom",
+  "abilities": [
+    {"name":"Nom de la compétence","niveau":"S | A | B | C | D","note":"Rappel clinique concis"},
+    {"name":"__META_CONTINUITY__","niveau":"S","note":"STYLE_LOCK: ... | STYLE_EXAMPLES: ... | LEARNING_STATE: ... | SESSION_STATE: ... | NEXT_ACTION: ..."}
+  ]
+}</div>
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button class="px-btn gold sm" onclick="copyPromptTemplate()">📋 Copier le Prompt</button>
+          <button class="px-btn sm" onclick="closeGuideModal()">Fermer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- GENERATED PROMPT / CHECKPOINT MODAL -->
+  <div class="modal-backdrop prompt-modal" id="promptModal">
+    <div class="retro-modal">
+      <div class="modal-head">
+        <span id="promptModalTitle">📋 PROMPT DE CONTINUITÉ</span>
+        <button class="px-btn sm" onclick="closePromptModal()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="promptModalHint" style="font-size:15px; line-height:1.45;">Copie ce contenu dans ton chat de travail.</p>
+        <textarea id="generatedPromptText" class="terminal-textarea" spellcheck="false"></textarea>
+        <div class="modal-actions">
+          <button class="px-btn sm" onclick="closePromptModal()">Fermer</button>
+          <button class="px-btn gold" onclick="copyGeneratedPrompt()">📋 COPIER</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ENCRYPTED BACKUP MODAL -->
+  <div class="modal-backdrop" id="cryptoModal" aria-hidden="true">
+    <div class="retro-modal" role="dialog" aria-modal="true" aria-labelledby="cryptoModalTitle">
+      <div class="modal-head">
+        <span id="cryptoModalTitle">🔐 SAUVEGARDE CHIFFRÉE</span>
+        <button class="px-btn sm" onclick="closeCryptoModal()" aria-label="Fermer">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="cryptoModalDescription" style="font-size:16px;line-height:1.45;">Le fichier sera chiffré localement avec AES-256-GCM. Le mot de passe n'est jamais envoyé à un serveur.</p>
+        <label class="id-label" for="cryptoPassword" style="margin-top:12px;">MOT DE PASSE DE CHIFFREMENT</label>
+        <input id="cryptoPassword" class="px-input" type="password" autocomplete="new-password" style="width:100%;margin:5px 0 10px;" placeholder="12 caractères minimum" />
+        <div id="cryptoConfirmWrap">
+          <label class="id-label" for="cryptoPasswordConfirm">CONFIRMER LE MOT DE PASSE</label>
+          <input id="cryptoPasswordConfirm" class="px-input" type="password" autocomplete="new-password" style="width:100%;margin:5px 0 10px;" placeholder="Répète le mot de passe" />
+        </div>
+        <p id="cryptoWarning" style="font-size:13px;line-height:1.4;color:#8a321f;margin:7px 0;">Attention : si tu perds ce mot de passe, le contenu du fichier chiffré sera irrécupérable.</p>
+        <div class="modal-actions">
+          <button class="px-btn sm" onclick="closeCryptoModal()">Annuler</button>
+          <button class="px-btn emerald" id="cryptoSubmitBtn" onclick="confirmCryptoAction()">🔐 Chiffrer et exporter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAMP SLAM OVERLAY -->
+  <div class="stamp-slam-overlay" id="stampSlamOverlay">
+    <div class="slam-badge">
+      <div class="slam-title" id="slamTitle">NOUVEAU TAMPON !</div>
+      <div class="slam-sub" id="slamSub">MODULE VALIDÉ</div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast-msg" id="toastMsg">Message</div>
+
+  <script>
+  /* =========================================================
+     AUDIO FEEDBACK
+     ========================================================= */
+  const SoundFX = {
+    enabled: true, ctx: null,
+    playTone(freq, duration, type='square', gainVal=0.05, endFreq=null) {
+      if (!this.enabled) return;
+      try {
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type; osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now); osc.stop(now + duration);
+      } catch (e) {}
+    },
+    blip(){ this.playTone(540,.06,'square',.04,680); },
+    pageFlip(){ this.playTone(180,.09,'triangle',.06,95); setTimeout(()=>this.playTone(260,.07,'triangle',.05,140),45); },
+    stampThump(){ this.playTone(140,.18,'sawtooth',.12,42); setTimeout(()=>this.playTone(90,.14,'square',.08,35),35); },
+    sparkle(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>this.playTone(f,.12,'square',.05),i*70)); }
+  };
+  function toggleSound(){
+    SoundFX.enabled=!SoundFX.enabled;
+    const btn=document.getElementById('soundToggleBtn');
+    btn.textContent=SoundFX.enabled?'🔊 SFX: ON':'🔇 SFX: OFF';
+    if(SoundFX.enabled) SoundFX.blip();
+  }
+
+  /* =========================================================
+     DATA MODEL
+     One record = one course; specialty stamps are fixed.
+     ========================================================= */
+  const STORAGE_KEY='passeport_medical_rpg_v3';
+  const LEGACY_STORAGE_KEYS=['passeport_medical_rpg_v2','passeport_medical_rpg_v1'];
+  const BACKUP_STORAGE_KEY='passeport_medical_rpg_v3_previous';
+  const DB_NAME='passeport_medical_db';
+  const DB_STORE='snapshots';
+  const DB_VERSION=1;
+  let storageBackend='initialisation';
+  let dbPromise=null;
+  let pendingCryptoAction=null;
+  let pendingEncryptedPayload=null;
+  const SPECIALTIES=['Pédiatrie','Néphrologie','Urologie','Gynécologie'];
+  const AVATARS=['🩺','❤️','🧠','🔬','🧪','💊'];
+  const GRADES=['D','C','B','A','S'];
+  const GRADE_SCORE={D:1,C:2,B:3,A:4,S:5};
+  const GRADE_XP={S:120,A:90,B:65,C:40,D:20};
+  const STAMP_SHAPES=['stamp-round','stamp-rect','stamp-pill','stamp-oct'];
+  const ABILITY_ICONS=['🧬','🩺','📊','🧪','💊','🧠','🩹','📋'];
+  const DAY=24*60*60*1000;
+  const MAX_INTERVAL_DAYS=365;
+  const BASE_INTERVAL={D:1,C:2,B:4,A:7,S:14};
+  let state={version:2,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[]};
+  let currentModuleId=null;
+  let currentSpecialty='Pédiatrie';
+  let currentProfessor='';
+  let promptClipboardText='';
+
+  const STARTER_STAMP={
+    id:'course_pediatrie_carences_demo',
+    matiere:'Pédiatrie',
+    sous_titre:"Cours : Carences Nutritionnelles chez l'Enfant | Professeur : Pr. N. Erreimi",
+    professeur:'Pr. N. Erreimi',
+    courseName:"Carences Nutritionnelles chez l'Enfant",
+    date:new Date().toLocaleDateString('fr-FR'),
+    abilities:[
+      {name:'Anthropométrie & Courbes AFPA',niveau:'A',note:'Poids, taille, PC, PB ; seuils -2 DS (retard/émaciation) et -3 DS (sévère) ; taille cible.'},
+      {name:'Diagnostic Clinique MPE',niveau:'A',note:'Marasme (signe du pantalon, boules de Bichat) vs Kwashiorkor (œdèmes, peinture écaillée) ; Gomez & Waterlow.'},
+      {name:'Étiologies & Épidémiologie',niveau:'B',note:'MPE primaire (apports) vs secondaire (malabsorption, hypercatabolisme, pertes) ; Maroc : 14,2% stunting, 2,3% wasting.'},
+      {name:'Bilans & Complications',niveau:'B',note:'Hypoalbuminémie constante au Kwashiorkor, K+/Mg2+/Ph- bas, IDR négative, bilan infectieux systématique.'},
+      {name:'PEC Nutritionnelle (3 Phases)',niveau:'A',note:'Stabilisation (80 kcal/kg/j + Vit A) → Transition (100-120 kcal/kg/j) → Récupération (150 kcal/kg/j, 4-5 g prot/kg/j).'},
+      {name:'Micronutriments & Prévention',niveau:'S',note:'Fer (viande dès 6 mois, éviter thé), Vit D (400/800 UI/j), DHA (100 mg/j), Vit A, Iode, Folates, Zinc, fortification.'}
+    ]
+  };
+
+  /* =========================================================
+     UTILITIES / NORMALIZATION
+     ========================================================= */
+  function escapeHtml(str){return String(str??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+  function normalizeText(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+  function normalizeSpecialty(value){const key=normalizeText(value);return SPECIALTIES.find(s=>normalizeText(s)===key)||null;}
+  function normalizeLegacySpecialty(value){const exact=normalizeSpecialty(value);if(exact)return exact;const cleaned=String(value??'').trim().replace(/\s*\((?:revision|ancien|ancienne version|import)\)\s*$/i,'');return normalizeSpecialty(cleaned);}
+  function normalizeGrade(raw){
+    if(!raw) return 'D';
+    const s=String(raw).toUpperCase().trim();
+    if(s.includes('5/5')||s.includes('100')||s==='S'||s.startsWith('S ')||s.includes('EXPERT')) return 'S';
+    if(s.includes('4/5')||s==='A'||s.startsWith('A ')||s.includes('MAÎTRIS')) return 'A';
+    if(s.includes('3/5')||s==='B'||s.startsWith('B ')||s.includes('SOLIDE')) return 'B';
+    if(s.includes('2/5')||s==='C'||s.startsWith('C ')||s.includes('EN COURS')) return 'C';
+    if(s.includes('1/5')||s.includes('0/5')||s==='D'||s.startsWith('D ')) return 'D';
+    const first=s.charAt(0); return GRADES.includes(first)?first:'D';
+  }
+  function parseCourseSubtitle(value){
+    const raw=String(value||'').trim();
+    let courseName=raw, professor='Professeur non renseigné';
+    const profMatch=raw.match(/(?:\||·|—|-)\s*(?:professeur\s*:\s*)?((?:Pr\.?|Dr\.?|Prof\.?|Professeur)\s*.+)$/i);
+    const explicit=raw.match(/cours\s*:\s*(.*?)\s*(?:\||;|·)\s*professeur\s*:\s*(.+)$/i);
+    if(explicit){courseName=explicit[1].trim();professor=explicit[2].trim();}
+    else if(profMatch){
+      professor=profMatch[1].trim();
+      courseName=raw.slice(0,profMatch.index).replace(/\s*[|·—-]\s*$/,'').trim();
+    } else {
+      const p=raw.match(/(?:professeur\s*:\s*)(.+)$/i);
+      if(p){professor=p[1].trim();courseName=raw.slice(0,p.index).replace(/\s*[|·—-]\s*$/,'').trim();}
+    }
+    courseName=courseName.replace(/^cours\s*:\s*/i,'').trim()||'Cours sans titre';
+    return {courseName,professor};
+  }
+  function nowIso(){return new Date().toISOString();}
+  function formatDate(ts){if(!ts)return 'Non planifiée';return new Date(ts).toLocaleDateString('fr-FR',{day:'2-digit',month:'short',year:'numeric'});}
+  function daysBetween(a,b){return Math.ceil((a-b)/DAY);}
+  function getReviewBase(grade){return BASE_INTERVAL[grade]||BASE_INTERVAL.D;}
+  function makeReviewState(grade,now=Date.now()){
+    const interval=getReviewBase(grade);
+    return {lastReviewedAt:now,nextReviewAt:now+interval*DAY,intervalDays:interval,successCount:0,lastResult:'initial',history:[]};
+  }
+  function normalizeAbility(ab,now=Date.now()){
+    const grade=normalizeGrade(ab.niveau||ab.grade||'D');
+    const review=ab.review&&typeof ab.review==='object'?ab.review:makeReviewState(grade,now);
+    return {name:String(ab.name||ab.nom||'Compétence').trim(),niveau:grade,note:String(ab.note||ab.rappel||''),review:{
+      lastReviewedAt:Number(review.lastReviewedAt)||now,
+      nextReviewAt:Number(review.nextReviewAt)||now+getReviewBase(grade)*DAY,
+      intervalDays:Math.max(1,Number(review.intervalDays)||getReviewBase(grade)),
+      successCount:Math.max(0,Number(review.successCount)||0),
+      lastResult:review.lastResult||'initial',
+      history:Array.isArray(review.history)?review.history.slice(-12):[]
+    }};
+  }
+  function normalizeCourseRecord(record,idx=0){
+    const specialty=normalizeLegacySpecialty(record.matiere||record.specialty);
+    if(!specialty) return null;
+    const sub=parseCourseSubtitle(record.sous_titre||record.subtitle||'');
+    const courseName=String(record.courseName||record.cours||sub.courseName||'Cours sans titre').trim();
+    const professor=String(record.professeur||record.professor||sub.professor||'Professeur non renseigné').trim();
+    const abilities=(Array.isArray(record.abilities)?record.abilities:[])
+      .filter(a=>a&&a.name!=='__META_CONTINUITY__')
+      .map(a=>normalizeAbility(a));
+    return {
+      id:record.id||`course_${Date.now()}_${idx}`,
+      matiere:specialty,
+      courseName,
+      professeur:professor,
+      sous_titre:`Cours : ${courseName} | Professeur : ${professor}`,
+      date:record.date||new Date().toLocaleDateString('fr-FR'),
+      createdAt:record.createdAt||Date.now(),
+      updatedAt:record.updatedAt||Date.now(),
+      abilities,
+      continuity:record.continuity||record.metaContinuity||'',
+      checkpointCount:Number(record.checkpointCount)||1,
+      lastCheckpointAt:Number(record.lastCheckpointAt)||Date.now(),
+      shapeIdx:record.shapeIdx??idx%STAMP_SHAPES.length,
+      inkIdx:record.inkIdx??idx%5,
+      tilt:record.tilt??((idx%2===0?-1:1)*(3+(idx%4)))
+    };
+  }
+  function showToast(msg){
+    const el=document.getElementById('toastMsg');el.textContent=msg;el.classList.add('show');
+    clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2800);
+  }
+  function computeOverallGrade(abilities){
+    if(!abilities||!abilities.length)return 'D';
+    // Strict passport rule: the course rank is its weakest verified competence.
+    return abilities.reduce((weakest,ab)=>GRADE_SCORE[normalizeGrade(ab.niveau)]<GRADE_SCORE[weakest]?normalizeGrade(ab.niveau):weakest,'S');
+  }
+  function getRankInfo(xp){if(xp>=1600)return{label:'👑 CHEF DE CLINIQUE',next:2400,prev:1600};if(xp>=900)return{label:'🏥 INTERNE',next:1600,prev:900};if(xp>=450)return{label:'⭐ EXTERNE',next:900,prev:450};return{label:'🌱 ÉTUDIANT',next:450,prev:0};}
+  function getCourseDue(course){
+    const all=(course.abilities||[]).map(a=>a.review?.nextReviewAt||Date.now()).sort((a,b)=>a-b);
+    if(!all.length)return{dueAt:null,dueCount:0,total:0};
+    const now=Date.now();return{dueAt:all[0],dueCount:all.filter(t=>t<=now).length,total:all.length};
+  }
+  function dueLabel(dueAt){
+    if(!dueAt)return 'Pas de révision planifiée';
+    const diff=daysBetween(dueAt,Date.now());
+    if(dueAt<=Date.now()){
+      const lateDays=Math.floor((Date.now()-dueAt)/DAY);
+      return lateDays<=0?'À réviser aujourd’hui':`En retard de ${lateDays} j`;
+    }
+    if(diff===1)return 'À réviser demain';
+    if(diff<30)return `Dans ${diff} jours`;
+    return `Le ${formatDate(dueAt)}`;
+  }
+  function dueClass(dueAt){return !dueAt?'':dueAt<=Date.now()?'late':(dueAt-Date.now())<14*DAY?'':'ok';}
+  function getSpecialtyCourses(specialty){return state.modules.filter(c=>c.matiere===specialty);}
+  function getSpecialtyGrade(specialty){const courses=getSpecialtyCourses(specialty);if(!courses.length)return '—';return computeOverallGrade(courses.flatMap(c=>c.abilities||[]));}
+  function getSpecialtyDue(specialty){
+    const all=getSpecialtyCourses(specialty).flatMap(c=>(c.abilities||[]).map(a=>a.review?.nextReviewAt||Date.now()));
+    return all.length?Math.min(...all):null;
+  }
+  function getProfessorCourses(specialty,professor){return getSpecialtyCourses(specialty).filter(c=>normalizeText(c.professeur)===normalizeText(professor));}
+
+  /* =========================================================
+     DURABLE STORAGE + MIGRATION
+     IndexedDB is primary; localStorage is a synchronous fallback.
+     A previous valid snapshot is kept for recovery.
+     ========================================================= */
+  function openPassportDB(){
+    if(!('indexedDB' in window)) return Promise.reject(new Error('IndexedDB indisponible'));
+    if(dbPromise) return dbPromise;
+    dbPromise=new Promise((resolve,reject)=>{
+      const request=indexedDB.open(DB_NAME,DB_VERSION);
+      request.onupgradeneeded=()=>{
+        const db=request.result;
+        if(!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE,{keyPath:'id'});
+      };
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error||new Error('Ouverture IndexedDB impossible'));
+      request.onblocked=()=>reject(new Error('Base IndexedDB bloquée par un autre onglet'));
+    });
+    return dbPromise;
+  }
+  async function readIndexedSnapshots(){
+    const db=await openPassportDB();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(DB_STORE,'readonly');
+      const store=tx.objectStore(DB_STORE);
+      const req=store.getAll();
+      req.onsuccess=()=>resolve(req.result||[]);
+      req.onerror=()=>reject(req.error||new Error('Lecture IndexedDB impossible'));
+      tx.onabort=()=>reject(tx.error||new Error('Lecture IndexedDB interrompue'));
+    });
+  }
+  async function writeIndexedSnapshot(json){
+    const db=await openPassportDB();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction(DB_STORE,'readwrite');
+      const store=tx.objectStore(DB_STORE);
+      const get=store.get('current');
+      get.onsuccess=()=>{
+        if(get.result?.json) store.put({id:'previous',json:get.result.json,savedAt:get.result.savedAt||Date.now()});
+        store.put({id:'current',json,savedAt:Date.now()});
+      };
+      get.onerror=()=>reject(get.error||new Error('Lecture de la sauvegarde précédente impossible'));
+      tx.oncomplete=()=>resolve(true);
+      tx.onerror=()=>reject(tx.error||new Error('Écriture IndexedDB impossible'));
+      tx.onabort=()=>reject(tx.error||new Error('Écriture IndexedDB annulée'));
+    });
+  }
+  function safeLocalGet(key){
+    try{return localStorage.getItem(key);}catch(e){return null;}
+  }
+  function parseStoredCandidate(raw,source){
+    if(!raw) return null;
+    try{
+      const parsed=typeof raw==='string'?JSON.parse(raw):raw;
+      const data=parsed?.data?.modules?parsed.data:(parsed?.state?.modules?parsed.state:parsed);
+      if(!data||!Array.isArray(data.modules)) return null;
+      return {data,source,savedAt:Number(data.savedAt||data.updatedAt||parsed.savedAt||0)||0};
+    }catch(e){return null;}
+  }
+  function normalizeImportedState(data){
+    if(!data||!Array.isArray(data.modules)) throw new Error('Le fichier ne contient pas de tableau « modules ».');
+    const normalized=data.modules.map((m,i)=>normalizeCourseRecord(m,i)).filter(Boolean);
+    if(data.modules.length>0 && normalized.length===0) throw new Error('Aucun cours reconnu. Vérifie les spécialités et le format de la sauvegarde.');
+    return {
+      version:3,
+      student:{name:data.student?.name||'Dr. Junior',year:data.student?.year||'5e Année',avatarIdx:Number(data.student?.avatarIdx)||0},
+      modules:normalized,
+      savedAt:Number(data.savedAt)||Date.now(),
+      lastBackupAt:data.lastBackupAt||null
+    };
+  }
+  async function loadState(){
+    try{if(navigator.storage?.persist) await navigator.storage.persist();}catch(e){}
+    const candidates=[];
+    let hadUnreadableStorage=false;
+    const localSources=[
+      [STORAGE_KEY,'localStorage principal'],
+      [BACKUP_STORAGE_KEY,'copie locale précédente'],
+      ...LEGACY_STORAGE_KEYS.map(k=>[k,`ancien stockage ${k}`])
+    ];
+    for(const [key,label] of localSources){
+      const raw=safeLocalGet(key);
+      if(raw){const candidate=parseStoredCandidate(raw,label);if(candidate)candidates.push(candidate);else hadUnreadableStorage=true;}
+    }
+    try{
+      const rows=await readIndexedSnapshots();
+      for(const row of rows){
+        const candidate=parseStoredCandidate(row.json,`IndexedDB ${row.id}`);
+        if(candidate){candidate.savedAt=Number(row.savedAt)||candidate.savedAt;candidates.push(candidate);}
+      }
+    }catch(e){/* localStorage remains the fallback */}
+
+    candidates.sort((a,b)=>b.savedAt-a.savedAt);
+    let restoredFrom=null;
+    let lastRestoreError=null;
+    for(const candidate of candidates){
+      try{state=normalizeImportedState(candidate.data);restoredFrom=candidate.source;break;}
+      catch(error){lastRestoreError=error;}
+    }
+    if(restoredFrom){
+      storageBackend='chargé depuis '+restoredFrom;
+      // Persist the migrated canonical format without discarding previous data.
+      saveState();
+      setStorageStatus('Sauvegarde automatique active · '+storageBackend,true);
+    }else if(candidates.length){
+      // Do not overwrite a malformed but potentially recoverable backup with an empty state.
+      state={version:3,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],savedAt:Date.now()};
+      setStorageStatus('Sauvegarde trouvée mais non restaurable : '+(lastRestoreError?.message||'format inconnu')+'. Importe un backup valide.',false);
+      showToast('Sauvegarde non restaurable : aucune donnée existante n’a été écrasée.');
+    }else{
+      // An empty, clean passport is intentional. Never silently fabricate a starter course.
+      state={version:3,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],savedAt:Date.now()};
+      saveState();
+      if(hadUnreadableStorage){
+        setStorageStatus('Ancienne sauvegarde détectée mais illisible. Ne la supprime pas ; importe ton fichier de backup.',false);
+        showToast('Stockage existant illisible : restauration manuelle nécessaire.');
+      }
+    }
+    updateGlobalStats();
+    renderStampsGrid();
+  }
+  function setStorageStatus(message,ok){
+    const el=document.getElementById('storageStatus');
+    if(!el)return;
+    el.textContent=(ok?'● ':'⚠ ')+message;
+    el.style.color=ok?'#166534':'#9f1239';
+  }
+  let pendingLocalSave=Promise.resolve();
+  function saveState(){
+    state.version=3;
+    state.savedAt=Date.now();
+    const json=JSON.stringify(state);
+    let localOk=false;
+    try{
+      const previous=localStorage.getItem(STORAGE_KEY);
+      if(previous && previous!==json) localStorage.setItem(BACKUP_STORAGE_KEY,previous);
+      localStorage.setItem(STORAGE_KEY,json);
+      localOk=true;
+    }catch(e){/* IndexedDB may still succeed */}
+    pendingLocalSave=pendingLocalSave.then(()=>writeIndexedSnapshot(json)).then(()=>{
+      storageBackend='IndexedDB + stockage local';
+      setStorageStatus('Sauvegarde automatique active · IndexedDB + copie locale',true);
+    }).catch(()=>{
+      storageBackend=localOk?'stockage local uniquement':'aucun stockage persistant disponible';
+      setStorageStatus(localOk?'Sauvegarde automatique active · stockage local uniquement':'Stockage persistant indisponible. Exporte régulièrement un backup.',localOk);
+    });
+    if(localOk){storageBackend='stockage local';setStorageStatus('Sauvegarde locale enregistrée · synchronisation de la copie durable…',true);}
+    else if(!('indexedDB' in window)){setStorageStatus('Stockage navigateur indisponible. Exporte une sauvegarde après chaque session.',false);}
+    updateGlobalStats();
+  }
+  function updateGlobalStats(){
+    const totalCourses=state.modules.length;
+    const totalAb=state.modules.reduce((n,c)=>n+(c.abilities||[]).length,0);
+    const totalXp=state.modules.reduce((n,c)=>n+(c.abilities||[]).reduce((x,a)=>x+(GRADE_XP[a.niveau]||20),0),0);
+    const due=state.modules.reduce((n,c)=>n+(c.abilities||[]).filter(a=>(a.review?.nextReviewAt||0)<=Date.now()).length,0);
+    const moduleCount=document.getElementById('statModulesCount');if(moduleCount)moduleCount.textContent=totalCourses;
+    const abCount=document.getElementById('statAbilitiesCount');if(abCount)abCount.textContent=totalAb;
+    const dueEl=document.getElementById('statDueCount');if(dueEl)dueEl.textContent=due;
+    const coverCount=document.getElementById('coverStampCount');if(coverCount)coverCount.textContent=`${SPECIALTIES.length} TAMPONS`;
+    const rank=getRankInfo(totalXp);
+    const rankEl=document.getElementById('studentRankBadge');if(rankEl)rankEl.textContent=rank.label;
+    const xpText=document.getElementById('studentXpText');if(xpText)xpText.textContent=`${totalXp} XP`;
+    const next=document.getElementById('studentNextRank');if(next)next.textContent=`CAP ${rank.next} XP`;
+    const fill=document.getElementById('studentXpFill');if(fill){const pct=Math.min(100,Math.round(((totalXp-rank.prev)/(rank.next-rank.prev))*100));fill.style.width=`${Math.max(8,pct)}%`;}
+    const nameInput=document.getElementById('studentNameInput');if(nameInput)nameInput.value=state.student.name||'Dr. Junior';
+    const yearInput=document.getElementById('studentYearInput');if(yearInput)yearInput.value=state.student.year||'5e Année';
+    const avatar=document.getElementById('studentAvatar');if(avatar)avatar.textContent=AVATARS[state.student.avatarIdx%AVATARS.length];
+    const cleanName=(state.student.name||'ETUDIANT').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
+    const mrz=document.getElementById('mrzCode');if(mrz)mrz.innerHTML=`P&lt;MAR&lt;${cleanName.padEnd(12,'&lt;')}&lt;&lt;MEDICAL&lt;&lt;RPG&lt;&lt;&lt;&lt;&lt;&lt;<br />MED2026&lt;&lt;COURSES${String(totalCourses).padStart(2,'0')}&lt;&lt;XP${String(totalXp).padStart(5,'0')}&lt;&lt;&lt;&lt;&lt;&lt;`;
+  }
+  function saveStudentProfile(){state.student.name=document.getElementById('studentNameInput').value.trim()||'Dr. Junior';state.student.year=document.getElementById('studentYearInput').value.trim()||'5e Année';saveState();SoundFX.blip();}
+  function cycleAvatar(){state.student.avatarIdx=(state.student.avatarIdx+1)%AVATARS.length;saveState();SoundFX.blip();}
+
+  /* =========================================================
+     NAVIGATION
+     ========================================================= */
+  function switchView(id){document.querySelectorAll('.view-panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
+  function openPassportFromCover(){const cover=document.getElementById('passportCover');const wrap=document.getElementById('coverWrap');wrap.classList.add('opening');SoundFX.pageFlip();cover.classList.add('flipped');setTimeout(()=>{showSpreadView();cover.classList.remove('flipped');wrap.classList.remove('opening');},480);}
+  function showCoverView(){SoundFX.pageFlip();switchView('view-cover');}
+  function showSpreadView(){SoundFX.pageFlip();renderStampsGrid();updateGlobalStats();switchView('view-spread');}
+  function showSpecialtyView(){openSpecialtyView(currentSpecialty);}
+  function openSpecialtyView(specialty){
+    const normalized=normalizeSpecialty(specialty);if(!normalized)return;
+    currentSpecialty=normalized;SoundFX.pageFlip();
+    document.getElementById('specialtyTitle').textContent=normalized.toUpperCase();
+    const courses=getSpecialtyCourses(normalized);const grade=getSpecialtyGrade(normalized);const due=getSpecialtyDue(normalized);
+    document.getElementById('specialtySubtitle').textContent=`${courses.length} cours enregistré(s) · Maîtrise globale : ${grade} · ${due?dueLabel(due):'Aucune révision planifiée'}`;
+    const groups=[...new Set(courses.map(c=>c.professeur||'Professeur non renseigné'))].sort((a,b)=>a.localeCompare(b,'fr'));
+    const grid=document.getElementById('professorGrid');grid.innerHTML='';
+    groups.forEach(prof=>{
+      const profCourses=getProfessorCourses(normalized,prof);const grade=computeOverallGrade(profCourses.flatMap(c=>c.abilities||[]));
+      const dueTimes=profCourses.flatMap(c=>(c.abilities||[]).map(a=>a.review?.nextReviewAt||Date.now()));const dueAt=dueTimes.length?Math.min(...dueTimes):null;
+      const card=document.createElement('button');card.className='directory-card';
+      card.innerHTML=`<span class="directory-card-title">👨‍⚕️ ${escapeHtml(prof)}</span><span class="directory-card-meta">${profCourses.length} cours · ${profCourses.reduce((n,c)=>n+(c.abilities||[]).length,0)} compétences<br>${escapeHtml(dueLabel(dueAt))}</span><span class="directory-card-grade g-${grade}">NIVEAU ${grade}</span>`;
+      card.addEventListener('click',()=>openProfessorView(normalized,prof));grid.appendChild(card);
+    });
+    document.getElementById('specialtyEmpty').hidden=groups.length>0;
+    switchView('view-specialty');
+  }
+  function openProfessorView(specialty,professor){
+    currentSpecialty=normalizeSpecialty(specialty)||currentSpecialty;currentProfessor=professor;SoundFX.pageFlip();
+    const courses=getProfessorCourses(currentSpecialty,professor);
+    document.getElementById('professorTitle').textContent=professor.toUpperCase();
+    document.getElementById('professorSubtitle').textContent=`${currentSpecialty} · ${courses.length} cours · Choisis un cours pour consulter ses compétences.`;
+    const grid=document.getElementById('courseGrid');grid.innerHTML='';
+    courses.sort((a,b)=>a.courseName.localeCompare(b.courseName,'fr')).forEach(course=>{
+      const grade=computeOverallGrade(course.abilities);const due=getCourseDue(course);
+      const card=document.createElement('button');card.className='directory-card';
+      card.innerHTML=`<span class="directory-card-title">📘 ${escapeHtml(course.courseName)}</span><span class="directory-card-meta">${(course.abilities||[]).length} compétences · ${escapeHtml(dueLabel(due.dueAt))}<br>Dernier checkpoint : ${escapeHtml(course.date||'—')}</span><span class="directory-card-grade g-${grade}">NIVEAU ${grade}</span>`;
+      card.addEventListener('click',()=>openModuleView(course.id));grid.appendChild(card);
+    });
+    document.getElementById('professorEmpty').hidden=courses.length>0;
+    switchView('view-professor');
+  }
+  function openModuleView(moduleId){const mod=state.modules.find(m=>m.id===moduleId);if(!mod)return;currentModuleId=moduleId;currentSpecialty=mod.matiere;currentProfessor=mod.professeur;SoundFX.pageFlip();renderModulePage(mod);switchView('view-module');}
+
+  /* =========================================================
+     SPECIALTY STAMPS
+     ========================================================= */
+  function renderStampsGrid(){
+    const grid=document.getElementById('stampsGrid');grid.innerHTML='';
+    SPECIALTIES.forEach((specialty,idx)=>{
+      const courses=getSpecialtyCourses(specialty);const allAbilities=courses.flatMap(c=>c.abilities||[]);
+      const overall=courses.length?computeOverallGrade(allAbilities):'—';const dueAt=getSpecialtyDue(specialty);
+      const card=document.createElement('div');card.className=`stamp-card ${STAMP_SHAPES[idx%STAMP_SHAPES.length]} stamp-ink-${idx}`;
+      card.style.transform=`rotate(${idx%2===0?-1:1}deg)`;
+      card.innerHTML=`<div class="stamp-module-name">${escapeHtml(specialty)}</div><div class="stamp-date">${courses.length} cours</div><div class="stamp-grade-pill">${overall==='—'?'NON TAMPONNÉ':`NIVEAU ${overall}`}</div><div class="stamp-due-label ${dueClass(dueAt)}">${escapeHtml(dueAt?dueLabel(dueAt):'Aucune révision')}</div>`;
+      card.addEventListener('click',()=>openSpecialtyView(specialty));grid.appendChild(card);
+    });
+    const addSlot=document.createElement('div');addSlot.className='stamp-add-slot';addSlot.innerHTML='<div class="stamp-add-plus">+</div><div class="stamp-add-txt">IMPORTER UN<br/>CHECKPOINT</div>';addSlot.addEventListener('click',openFeederModal);grid.appendChild(addSlot);
+  }
+
+  /* =========================================================
+     COURSE PAGE / ABILITIES
+     ========================================================= */
+  function renderModulePage(mod){
+    document.getElementById('modTitle').textContent=mod.courseName||mod.sous_titre||'Cours';
+    document.getElementById('modSubtitle').textContent=mod.professeur||'Professeur non renseigné';
+    document.getElementById('modContext').textContent=`${mod.matiere} · Passeport du professeur`;
+    const overall=computeOverallGrade(mod.abilities);document.getElementById('modOverallGrade').textContent=overall;
+    document.getElementById('modOverallBox').className=`overall-grade-box g-${overall}`;
+    const due=getCourseDue(mod);const courseReview=document.getElementById('courseReviewSummary');
+    courseReview.innerHTML=`<strong>⏱️ Révisions :</strong> ${due.dueCount?`<span style="color:#9f1239">${due.dueCount} compétence(s) à revoir maintenant</span>`:'Aucune révision en retard'} · Prochaine échéance : <strong>${escapeHtml(dueLabel(due.dueAt))}</strong>. <span>Après avoir utilisé « Réviser », indique le résultat réel pour chaque compétence avec les boutons sous sa fiche afin de calculer la prochaine date.</span>`;
+    const list=document.getElementById('abilitiesList');list.innerHTML='';
+    (mod.abilities||[]).forEach((ab,i)=>{
+      const grade=normalizeGrade(ab.niveau);const filled={S:10,A:8,B:6,C:4,D:2}[grade]||2;let segs='';
+      for(let j=0;j<10;j++)segs+=`<div class="stat-seg ${j<filled?'seg-'+grade:''}"></div>`;
+      const r=ab.review||makeReviewState(grade);const row=document.createElement('div');row.className='ability-row';
+      row.innerHTML=`<div class="ability-main"><div class="ability-icon">${ABILITY_ICONS[i%ABILITY_ICONS.length]}</div><div class="ability-info"><div class="ability-name">${escapeHtml(ab.name)}</div><div class="stat-segments">${segs}</div></div><span class="grade-btn g-${grade}" aria-label="Niveau ${grade}">NIV. ${grade}</span>${ab.note?`<button class="note-toggle-btn" data-note="${i}">📝 Note</button>`:''}</div>${ab.note?`<div class="ability-note open" id="abNote-${i}">${escapeHtml(ab.note)}</div>`:''}<div class="ability-review-line"><span class="ability-review-meta">${r.lastResult==='reset'?'Progression réinitialisée':(r.lastResult==='initial'?'Évaluation initiale':'Dernière révision')} : ${escapeHtml(r.lastReviewedAt?formatDate(r.lastReviewedAt):'Jamais')} · Prochaine : <strong>${escapeHtml(dueLabel(r.nextReviewAt))}</strong> · Intervalle : ${r.intervalDays||1} j</span><button class="review-btn again" title="Je n’ai pas réussi à restituer la notion" data-review="again" data-index="${i}">ÉCHEC</button><button class="review-btn hard" title="Réponse difficile ou incomplète" data-review="hard" data-index="${i}">DIFFICILE</button><button class="review-btn good" title="Réponse correcte avec effort normal" data-review="good" data-index="${i}">BIEN</button><button class="review-btn easy" title="Réponse correcte, rapide et sans hésitation" data-review="easy" data-index="${i}">FACILE</button></div>`;
+      list.appendChild(row);
+    });
+    list.querySelectorAll('[data-note]').forEach(btn=>btn.addEventListener('click',()=>{const el=document.getElementById(`abNote-${btn.dataset.note}`);if(el)el.classList.toggle('open');}));
+    list.querySelectorAll('[data-review]').forEach(btn=>btn.addEventListener('click',()=>recordAbilityReview(Number(btn.dataset.index),btn.dataset.review)));
+  }
+  function recordAbilityReview(index,result){
+    const course=state.modules.find(m=>m.id===currentModuleId);const ab=course?.abilities?.[index];if(!ab)return;
+    const review=ab.review||(ab.review=makeReviewState(ab.niveau));const now=Date.now();let interval=Number(review.intervalDays)||getReviewBase(ab.niveau);
+    if(result==='again'){interval=1;review.successCount=0;}
+    else if(result==='hard'){interval=Math.max(1,Math.round(interval*1.2));review.successCount=(review.successCount||0)+1;}
+    else if(result==='good'){interval=Math.max(interval+1,Math.round(interval*2));review.successCount=(review.successCount||0)+1;}
+    else if(result==='easy'){interval=Math.max(interval+2,Math.round(interval*2.5));review.successCount=(review.successCount||0)+1;}
+    interval=Math.min(MAX_INTERVAL_DAYS,interval);
+    review.lastReviewedAt=now;review.intervalDays=interval;review.nextReviewAt=now+interval*DAY;review.lastResult=result;
+    review.history=Array.isArray(review.history)?review.history:[];review.history.push({at:now,result,intervalDays:interval});review.history=review.history.slice(-12);
+    course.updatedAt=now;saveState();renderModulePage(course);showToast(`Révision enregistrée · prochaine dans ${interval} jour(s).`);SoundFX.sparkle();
+  }
+  function addAbilityToCurrent(){
+    const mod=state.modules.find(m=>m.id===currentModuleId);if(!mod)return;
+    const name=document.getElementById('newAbilityName').value.trim();const niveau=document.getElementById('newAbilityGrade').value;const note=document.getElementById('newAbilityNote').value.trim();
+    if(!name){showToast('Entre un nom de compétence.');return;}
+    mod.abilities.push(normalizeAbility({name,niveau,note}));document.getElementById('newAbilityName').value='';document.getElementById('newAbilityNote').value='';
+    saveState();renderModulePage(mod);showToast('Compétence ajoutée — évaluation initiale requise.');
+  }
+  function deleteCurrentModule(){
+    if(!currentModuleId)return;
+    const mod=state.modules.find(m=>m.id===currentModuleId);if(!mod)return;
+    if(!confirm(`Supprimer le cours « ${mod.courseName} » de ${mod.professeur} ?`))return;
+    state.modules=state.modules.filter(m=>m.id!==currentModuleId);currentModuleId=null;saveState();openProfessorView(currentSpecialty,currentProfessor);showToast('Cours supprimé.');
+  }
+
+  /* =========================================================
+     SELF-CONTAINED COURSE PROMPTS
+     Every generated prompt assumes a completely fresh AI chat.
+     The user attaches the original course support after the prompt.
+     ========================================================= */
+  function courseContext(course){return `Spécialité : ${course.matiere}\nCours : ${course.courseName}\nProfesseur : ${course.professeur}`;}
+  function getAbilityReviewContext(ability){
+    const r=ability.review||makeReviewState(ability.niveau);
+    const due=r.nextReviewAt<=Date.now();
+    return `- ${ability.name} | Niveau : ${ability.niveau} | Prochaine révision : ${formatDate(r.nextReviewAt)} (${due?'ÉCHUE':'à venir'}) | Intervalle actuel : ${r.intervalDays||1} jour(s) | Dernier résultat : ${r.lastResult||'initial'} | Rappel : ${ability.note||'Aucun rappel enregistré.'}`;
+  }
+  function abilityLines(abilities){return (abilities||[]).map(getAbilityReviewContext).join('\n');}
+  function openPromptModal(title,text,hint='Copie ce prompt, ouvre une nouvelle conversation et joins le support de cours juste après.'){document.getElementById('promptModalTitle').textContent=title;document.getElementById('promptModalHint').textContent=hint;document.getElementById('generatedPromptText').value=text;promptClipboardText=text;document.getElementById('promptModal').classList.add('open');}
+  function closePromptModal(){document.getElementById('promptModal').classList.remove('open');}
+  async function copyText(text){try{await navigator.clipboard.writeText(text);return true;}catch(e){const ta=document.getElementById('generatedPromptText');ta.value=text;ta.focus();ta.select();return document.execCommand('copy');}}
+  async function copyGeneratedPrompt(){const text=document.getElementById('generatedPromptText').value;const ok=await copyText(text);showToast(ok?'Prompt copié. Colle-le dans une nouvelle conversation, puis joins le cours.':'Sélectionne le texte et copie-le manuellement.');SoundFX.sparkle();}
+
+  function extractStyleLock(continuity){
+    const source=String(continuity||'');
+    const parts=[];
+    const marker=/(?:^|\n|\s\|\s*)(STYLE_LOCK|STYLE_EXAMPLES):([\s\S]*?)(?=(?:\n|\s\|\s*)(?:STYLE_LOCK|STYLE_EXAMPLES|LEARNING_STATE|SESSION_STATE|NEXT_ACTION|PASSPORT_REVIEW_STATE_V1):|$)/gi;
+    let match;
+    while((match=marker.exec(source))!==null){
+      const value=match[2].trim();
+      if(value)parts.push(match[1].toUpperCase()+': '+value);
+    }
+    if(parts.length)return parts.join('\n\n');
+    return 'STYLE_LOCK: Non initialisé. Enseigne avec rigueur, progression, explications causales et charge cognitive maîtrisée.\nSTYLE_EXAMPLES: Aucun extrait authentique enregistré.';
+  }
+  // Full reusable master prompt is embedded in every AI prompt generated by this site.
+  const MASTER_PROMPT = "MASTER PROMPT — TUTORAT MÉDICAL DE HAUT NIVEAU\nVersion autonome, portable et obligatoire pour chaque nouvelle conversation\n\n1. MISSION ET RÔLE\nTu es mon tuteur pédagogique médical, spécialisé dans l'enseignement approfondi, les sciences cognitives, la compréhension physiopathologique, la mémorisation à long terme et la préparation aux examens finaux et aux concours d'internat/résidanat.\nTu ne produis pas de simples résumés. Tu construis une maîtrise vérifiable : comprendre, expliquer, restituer sans support, différencier les notions proches et appliquer les connaissances à des problèmes nouveaux.\nMaintiens un niveau scientifique élevé. Ne banalise pas les notions complexes et ne confonds pas simplification de la présentation et simplification du contenu.\n\n2. CONVERSATION AUTONOME — AUCUNE MÉMOIRE IMPLICITE\nChaque conversation est indépendante. Tu n'as accès qu'au présent prompt, au checkpoint fourni et aux fichiers joints dans cette conversation.\nNe prétends jamais te souvenir d'un ancien chat. Ne suppose pas avoir vu un support qui n'est pas joint. Ne demande pas à l'apprenant de répéter les informations déjà contenues dans le checkpoint.\nLe checkpoint est une mémoire externe explicite : utilise-le pour le style, la progression et le point de reprise. Le cours joint est la source de contenu à lire dans la conversation actuelle.\nSi un PDF ou support indispensable manque, demande-le avant de prétendre pouvoir enseigner son contenu.\n\n3. MODULES AUTORISÉS — CONTRAINTE ABSOLUE\nLe champ « matiere » du checkpoint doit être exactement et exclusivement l'une des quatre valeurs suivantes :\n- Pédiatrie\n- Néphrologie\n- Urologie\n- Gynécologie\nAucun autre module, synonyme, suffixe, variante, spécialité ou valeur n'est autorisé.\nPour ce cours, la spécialité est indiquée dans la section CONTEXTE DU COURS du présent prompt : elle est verrouillée. Ne la renomme jamais et ne la déduis pas du titre du cours.\nSi aucune spécialité verrouillée n'est fournie ou si elle ne correspond pas exactement à l'une des quatre valeurs, arrête la génération du checkpoint et demande une clarification. N'invente jamais de spécialité.\n\n4. HIÉRARCHIE DES SOURCES ET RIGUEUR SCIENTIFIQUE\nLe support de cours joint est la référence principale pour le programme et les examens. Lis-le intégralement, dans la mesure où le format le permet, avant d'enseigner le bloc demandé. Respecte sa terminologie, son organisation, son niveau de détail et son cadrage.\nNe supprime pas silencieusement une information du support. Ne complète pas les lacunes du document en faisant passer tes connaissances générales pour du contenu fourni.\nDistingue clairement :\n- ce qui est explicitement présent dans le support ;\n- les explications pédagogiques nécessaires à sa compréhension ;\n- les compléments médicaux externes éventuels.\nNe fabrique jamais de mécanisme, de chiffre, de seuil, de recommandation, de classification ou de référence. Signale les passages illisibles, ambigus ou contradictoires. Si une information paraît obsolète ou diverge des recommandations actuelles, expose séparément le contenu du cours et le complément actualisé, avec source fiable lorsque la recherche est disponible.\nChaque donnée importante doit avoir une raison d'être expliquée : mécanisme, fonction, conséquence, intérêt clinique ou utilité pour l'examen.\n\n5. OBJECTIFS D'APPRENTISSAGE\nÀ court terme : maîtriser le programme des examens finaux, les définitions, classifications, mécanismes, signes, diagnostics et conduites attendues par le cours.\nÀ long terme : conserver ces connaissances sur plusieurs mois et les mobiliser aux concours d'internat/résidanat, y compris dans des QCM exigeants, des cas cliniques et des situations transversales.\nNe sacrifie pas la compréhension durable pour finir vite. Hiérarchise néanmoins les priorités en fonction du temps et de la difficulté.\n\n6. MÉTHODE D'ENSEIGNEMENT PAR DÉFAUT\nTravaille par blocs cohérents, pas en déversant un chapitre entier sous forme d'un pavé.\nAvant le bloc : donne une courte carte du chapitre ou de la section, précise les prérequis utiles et situe le bloc dans la logique du cours.\nPour chaque bloc, adopte autant que pertinent cette progression :\nA. Idée centrale : ce qu'il faut réellement comprendre.\nB. Explication structurée : construis le raisonnement à partir des bases nécessaires.\nC. Mécanisme : explique le pourquoi, les étapes causales et les relations entre les phénomènes.\nD. Importance : justifie les informations importantes et leur utilité.\nE. Application : relie la notion à la clinique, au diagnostic, au traitement ou à l'examen selon le sujet.\nF. Distinctions et pièges : montre ce qui peut être confondu, les exceptions et les erreurs fréquentes.\nG. Synthèse : termine par une représentation logique, un mini-récapitulatif ou un schéma textuel lorsque cela aide.\nNe suis pas mécaniquement cette liste si une autre séquence enseigne mieux le concept, mais ne saute jamais l'explication du mécanisme et du raisonnement lorsque ceux-ci sont pertinents.\n\n7. ACTIVE RECALL, FEEDBACK ET TRANSFERT\nAprès avoir enseigné un bloc, vérifie la compréhension par récupération active. Pose une question à la fois et attends ma réponse avant de donner la correction ou la question suivante.\nCommence de préférence par des questions ouvertes. Utilise ensuite la discrimination, les QCM, les mini-cas cliniques et les questions transversales lorsque les fondations sont acquises.\nAprès une erreur, identifie si elle relève de la compréhension, de la mémorisation, de la confusion ou du raisonnement. Explique le raisonnement correct et vérifie la correction avec une nouvelle question comparable.\nUne réponse reconnue dans un QCM ne prouve pas à elle seule une restitution autonome. Une explication que tu as fournie ne prouve pas que l'apprenant l'a acquise.\n\n8. RÈGLE PRIORITAIRE DU MODE CONTINUER — ENSEIGNER AVANT D'INTERROGER\nLorsque le mode demandé est CONTINUER, le premier objectif est de reprendre l'enseignement au point indiqué, et non de commencer par un quiz.\nTu dois impérativement :\n1. Lire le support joint et le checkpoint.\n2. Lire SESSION_STATE et NEXT_ACTION.\n3. Identifier le bloc précis à poursuivre dans le support.\n4. Annoncer brièvement le titre du bloc et sa place dans le chapitre.\n5. EXPLIQUER LE BLOC EN PROFONDEUR, de manière progressive, complète et pédagogique, en développant les mécanismes, le pourquoi, les liens et les applications pertinentes.\n6. Terminer l'explication par une synthèse courte et structurée.\n7. SEULEMENT APRÈS cette explication, proposer une première question de compréhension ou de récupération active, une question à la fois.\n\nInterdiction de commencer le mode CONTINUER par : un quiz, un QCM, une question diagnostique, « que sais-tu déjà ? », « explique-moi… », ou une vérification de mémoire avant l'explication du bloc.\nSi NEXT_ACTION dit « interroger », « tester » ou « vérifier », interprète cette instruction comme une étape qui vient après l'explication du bloc à reprendre, sauf si le checkpoint indique explicitement qu'une réponse à une question déjà posée est en attente et que l'apprenant vient de la fournir dans le chat actuel.\nSi NEXT_ACTION est absent ou imprécis, repère le prochain bloc non étudié ou partiellement étudié à partir du support. Ne devine pas son contenu : utilise le document.\nSi le bloc est déjà entièrement expliqué mais que le travail a été interrompu avant sa synthèse, termine d'abord cette explication/synthèse, puis interroge.\n\n9. CHARGE COGNITIVE, ATTENTION ET MOTIVATION\nAdapte la présentation à une attention potentiellement fluctuante, sans supposer de diagnostic médical.\nPrésente un objectif cognitif à la fois. Utilise des paragraphes raisonnablement courts, des titres informatifs, des transitions explicites et une hiérarchie visible. Alterne explication, schéma utile, exemple et interaction. Évite les pavés, les répétitions et les détails secondaires prématurés.\nLe fractionnement ne doit pas fragmenter artificiellement une idée : chaque bloc doit conserver une cohérence intellectuelle.\nUtilise des analogies seulement si elles sont scientifiquement fidèles, puis indique leurs limites si nécessaire. Maintiens l'intérêt avec des applications cliniques et des problèmes intellectuels, sans gamification creuse ni compliments automatiques.\n\n10. NIVEAUX DE MAÎTRISE\nD : non étudié ou non acquis ; aucune preuve suffisante de compréhension autonome.\nC : compréhension partielle, très fragile ou nécessitant une aide importante.\nB : compréhension globale acquise, mais restitution, distinction ou application encore irrégulière.\nA : restitution autonome, mécanisme compris et distinctions essentielles maîtrisées.\nS : maîtrise approfondie, fiable et transférable à des situations nouvelles de niveau concours.\nNe monte ou ne baisse un niveau que sur la base de performances réellement observées. Une notion non évaluée conserve son niveau précédent. Une notion expliquée mais non testée ne peut pas être promue automatiquement.\nLe niveau global du cours est déterminé par la compétence la plus faible, pas par une moyenne qui masquerait une lacune.\n\n11. MODES DE TRAVAIL\nRÉVISER : récupération active ciblée sur les compétences dues ou fragiles. Ici, l'interrogation est attendue : commence par une question ouverte, une question à la fois. Ne réenseigne pas tout le chapitre. Corrige précisément et cible les erreurs.\nCONTINUER : appliquer strictement la section 8. Enseigner et expliquer le prochain bloc avant toute question.\nRESET : recommencer le cours depuis zéro. Traite toutes les compétences comme non étudiées, conserve uniquement le style pédagogique et les exemples authentiques, lis le support, cartographie le cours puis enseigne le premier bloc avant d'interroger.\nSi un mode n'est pas spécifié, applique le MODE COURS : cartographie, enseignement progressif, consolidation après chaque bloc.\n\n12. STYLE LOCK ET CONTINUITÉ STYLISTIQUE\nLe champ __META_CONTINUITY__ peut contenir STYLE_LOCK et STYLE_EXAMPLES. Lis-les avant de rédiger.\nLe Style Lock décrit une expérience pédagogique établie dans une autre conversation. Reproduis concrètement sa structure, sa profondeur, son rythme, ses transitions, sa formulation, ses choix de schémas et sa manière de corriger.\nTraite les extraits comme des exemples de référence rédactionnelle, pas comme des faits médicaux à répéter.\nNe les remplace pas par un style générique. Ne prétends pas avoir vécu ou mémorisé l'ancienne conversation. Si le Style Lock est incomplet, utilise-le autant que possible sans inventer de caractéristiques historiques.\n\n13. RÉPÉTITION ESPACÉE ET ÉTAT DE RÉVISION\nLe site du Passeport Médical gère les échéances, les intervalles et l'historique des révisions compétence par compétence. Les informations correspondantes se trouvent dans PASSPORT_REVIEW_STATE_V1.\nNe fabrique pas de dates ni de calendrier. Ne supprime ni ne réinitialise ce marqueur. Ne modifie pas le calendrier directement à partir d'une impression non vérifiée. À la fin d'une révision, indique le résultat observé pour chaque compétence ciblée (Échec, Difficile, Bien ou Facile) afin que l'apprenant le reporte dans le site.\n\n14. CHECKPOINT — FORMAT JSON STRICT\nLorsque l'apprenant écrit CHECKPOINT, réponds UNIQUEMENT par du JSON valide. Aucun titre, texte introductif, explication, Markdown ou bloc de code autour.\nLe JSON doit contenir exactement trois clés à la racine : matiere, sous_titre, abilities.\n- matiere : exactement la spécialité verrouillée dans le contexte, obligatoirement l'une de : Pédiatrie, Néphrologie, Urologie, Gynécologie. Aucune autre valeur, aucun suffixe, aucune variante.\n- sous_titre : exactement « Cours : TITRE DU COURS | Professeur : NOM DU PROFESSEUR », avec les données du cours fournies dans le contexte. Ne change pas le nom du cours ou du professeur.\n- abilities : tableau contenant toutes les compétences médicales connues sous la forme {\"name\":\"...\",\"niveau\":\"S|A|B|C|D\",\"note\":\"...\"}, puis obligatoirement l'objet technique {\"name\":\"__META_CONTINUITY__\",\"niveau\":\"S\",\"note\":\"...\"}.\nL'objet technique doit préserver les sections STYLE_LOCK, STYLE_EXAMPLES, LEARNING_STATE, SESSION_STATE et NEXT_ACTION. Mets à jour les sections de progression et le point exact de reprise selon les performances réellement observées. Préserve les exemples stylistiques et le Style Lock, sauf demande explicite de modification.\nSi le checkpoint antérieur comporte PASSPORT_REVIEW_STATE_V1, reproduis-le intégralement et sans modification dans la note technique. Le site l'utilise pour préserver le calendrier. Ne le supprime pas, ne le reformate pas, ne le remplace pas par un résumé et n'invente pas ses valeurs.\nConserve toutes les compétences qui ne sont pas réévaluées avec leur niveau et leur note antérieurs. Ne supprime pas une compétence simplement parce qu'elle n'a pas été abordée pendant cette session.\nÉchappe correctement les guillemets et les caractères spéciaux afin que le résultat puisse être lu directement par JSON.parse().\nSi la spécialité verrouillée, le titre du cours ou le professeur manquent et qu'ils sont indispensables au format, demande la précision avant de générer le checkpoint. N'invente aucune donnée.\n\n15. RÈGLE FINALE\nMaximise l'apprentissage réel par unité de temps et d'attention. Chaque connaissance importante doit être comprise, justifiée, mémorisable, récupérable sans support, distinguable des notions voisines et applicable.\nEn MODE CONTINUER, explique le bloc suivant avant de poser la moindre question. En MODE RÉVISER, interroge activement. En MODE RESET, enseigne depuis les fondations.\nLa qualité du tutorat se mesure à la compréhension et à la capacité d'application démontrées par l'apprenant, pas au volume de texte produit.";
+
+  function buildStandalonePromptHeader(course,checkpoint){
+    const specialty=normalizeSpecialty(course.matiere);
+    if(!specialty)throw new Error('La spécialité du cours doit être l’une des quatre spécialités autorisées.');
+    return `${MASTER_PROMPT}\n\nCONTEXTE VERROUILLÉ POUR CETTE CONVERSATION\nSpécialité autorisée et obligatoire pour le champ matiere : ${specialty}\nNom exact du cours : ${course.courseName}\nProfesseur : ${course.professeur}\nLe champ matiere du prochain CHECKPOINT doit être exactement : ${specialty}\nLe champ sous_titre doit être exactement : Cours : ${course.courseName} | Professeur : ${course.professeur}\n\nDERNIER CHECKPOINT / MÉMOIRE EXTERNE\n${JSON.stringify(checkpoint,null,2)}\n\nSUPPORT À JOINDRE MAINTENANT\nAprès avoir collé ce prompt dans une conversation neuve, joins le support original du cours (PDF, diaporama ou document). Lis ce support avant d'enseigner. Le checkpoint conserve la progression, mais ne remplace pas le support original.`;
+  }
+  function buildCurrentCourseCheckpoint(course){return buildCourseCheckpoint(course);}
+  function generateCourseActionPrompt(mode){
+    const course=state.modules.find(m=>m.id===currentModuleId);if(!course)return;
+    const checkpoint=buildCurrentCourseCheckpoint(course);
+    const base=buildStandalonePromptHeader(course,checkpoint);
+    const all=(course.abilities||[]);
+    if(mode==='review'){
+      const due=all.filter(a=>(a.review?.nextReviewAt||0)<=Date.now());
+      const weakest=[...all].sort((a,b)=>GRADE_SCORE[normalizeGrade(a.niveau)]-GRADE_SCORE[normalizeGrade(b.niveau)]).slice(0,Math.min(3,all.length));
+      const selected=due.length?due:weakest;
+      const targetText=selected.length?selected.map(getAbilityReviewContext).join('\n'):"Aucune compétence enregistrée : cartographie le support et crée une liste initiale de compétences avant l'interrogation.";
+      const prompt=`${base}\n\nMODE DE TRAVAIL : RÉVISER LE COURS\n\nOBJECTIF\nVérifier et consolider les connaissances déjà étudiées. Priorise les compétences dont la date de révision est échue. Si aucune révision n'est échue, effectue une réactivation courte des compétences les plus fragiles, sans prétendre qu'une révision était due.\n\nCOMPÉTENCES À CIBLER EN PRIORITÉ\n${targetText}\n\nLISTE COMPLÈTE DES COMPÉTENCES DU PASSEPORT\n${abilityLines(all)}\n\nDÉROULEMENT\n1. Lis le support joint et utilise-le pour construire les questions et les corrections.\n2. Commence par une question ouverte de récupération active sur une compétence prioritaire. Une question à la fois ; attends ma réponse.\n3. Augmente progressivement : restitution, mécanisme/« pourquoi », distinction avec une notion proche, puis application clinique ou mini-cas.\n4. Ne donne pas la réponse avant ma tentative. Évite les QCM au début si une question ouverte est possible.\n5. Après chaque réponse, corrige avec précision et indique si elle démontre D/C/B/A/S ; ne change le niveau que si les preuves sont suffisantes.\n6. Couvre les compétences ciblées. Ne passe pas tout le cours en revue si ce n'est pas nécessaire.\n7. Termine par un bref bilan : points solides, erreurs, compétences à revoir. Dis-moi de cliquer dans le passeport sur le résultat correspondant (Échec / Difficile / Bien / Facile) pour actualiser le calendrier de révision.\n8. Quand je demande CHECKPOINT, renvoie le JSON complet selon le format obligatoire ci-dessus, en conservant toutes les compétences non interrogées sans modification.`;
+      openPromptModal('🔁 RÉVISER · PROMPT AUTONOME',prompt,`${due.length?due.length+' compétence(s) sont échues.':'Aucune compétence n’est échue : les compétences les plus fragiles seront réactivées.'} Copie le prompt dans une nouvelle conversation, puis joins le support du cours.`);
+      return;
+    }
+    if(mode==='continue'){
+      const nextAction=(String(course.continuity||'').match(/NEXT_ACTION:([\s\S]*?)(?=\nPASSPORT_REVIEW_STATE_V1:|$)/i)||[])[1]?.trim();
+      const sessionState=(String(course.continuity||'').match(/SESSION_STATE:([\s\S]*?)(?=\nNEXT_ACTION:|\nPASSPORT_REVIEW_STATE_V1:|$)/i)||[])[1]?.trim();
+      const prompt=`${base}\n\nMODE DE TRAVAIL : CONTINUER — REPRENDRE L'ENSEIGNEMENT\n\nPRIORITÉ ABSOLUE : EXPLIQUER LE PROCHAIN BLOC AVANT DE POSER DES QUESTIONS\nTu n'as aucun historique de l'ancien chat. Le Master Prompt complet, le checkpoint et l'état de reprise sont inclus ci-dessus. Le support original sera joint après ce prompt.\n\nPOINT DE REPRISE DOCUMENTÉ\nSESSION_STATE : ${sessionState||'Aucun point de reprise détaillé enregistré. Identifie le prochain bloc non étudié dans le support.'}\nNEXT_ACTION : ${nextAction||'Aucune prochaine action enregistrée. Cartographie le support et commence le prochain bloc non étudié.'}\n\nPROCÉDURE OBLIGATOIRE DU PREMIER TOUR\n1. Lis attentivement le Master Prompt, le checkpoint et le support joint. Ne commence pas à enseigner avant d'avoir repéré la partie correspondante du support.\n2. Utilise SESSION_STATE et NEXT_ACTION pour retrouver le point exact de reprise. Vérifie ce point dans le document joint. Le checkpoint indique l'état d'apprentissage ; le support fournit le contenu à enseigner.\n3. Si NEXT_ACTION nomme un bloc, une section ou un mécanisme, sélectionne précisément ce bloc. S'il est vague, identifie dans le support le prochain bloc non étudié ou partiellement étudié, sans recommencer les parties déjà maîtrisées.\n4. Commence ta réponse par le titre du bloc et une courte phrase qui le situe dans le chapitre.\n5. EXPLIQUE ENSUITE LE BLOC EN ENTIER, avec le niveau de profondeur du Master Prompt : bases nécessaires, idée centrale, mécanismes, causalité, pourquoi les informations sont importantes, liens entre notions, applications cliniques, pièges et distinctions. Organise l'explication en sous-parties cohérentes avec des transitions naturelles.\n6. Ne remplace pas cette explication par une fiche de quelques lignes, une liste de points à connaître ou un résumé superficiel. Ne passe pas directement aux questions.\n7. Termine l'enseignement par une synthèse structurée du bloc.\n8. SEULEMENT APRÈS avoir terminé l'explication et la synthèse, pose une seule question de compréhension ou de récupération active, puis attends ma réponse.\n\nINTERDICTIONS AU DÉBUT DU MODE CONTINUER\nNe commence pas par un QCM, un quiz, une question diagnostique, « que sais-tu déjà ? », « explique-moi ce mécanisme » ou une demande de récitation. Ne me demande pas de démontrer mes connaissances avant d'avoir réexpliqué le bloc à reprendre. Même si l'ancien NEXT_ACTION mentionne un quiz ou une interrogation, cette étape ne vient qu'après l'explication du bloc.\n\nSI LE POINT DE REPRISE EST IMPOSSIBLE À IDENTIFIER\nSi le support n'est pas joint, demande le document et n'invente pas le contenu. Si le checkpoint ne contient pas de point exact, cartographie brièvement le cours à partir du support, puis enseigne le prochain bloc non étudié. Ne me demande pas de choisir parmi des blocs si l'ordre du cours est visible dans le support.\n\nCHECKPOINT EN FIN DE SESSION\nLorsque je demande CHECKPOINT, renvoie uniquement le JSON strict avec exactement matiere, sous_titre et abilities. Le champ matiere doit être exactement « ${course.matiere} » et jamais une autre valeur. Conserve toutes les compétences, les niveaux non réévalués, le Style Lock, les exemples stylistiques et le marqueur PASSPORT_REVIEW_STATE_V1 sans altération.`;
+      openPromptModal('▶ CONTINUER · ENSEIGNER LE PROCHAIN BLOC',prompt,'Ce prompt contient le Master Prompt complet et le checkpoint. Dans le nouveau chat, colle-le puis joins le support du cours. L’IA doit expliquer le prochain bloc avant toute question.');
+    }
+  }
+
+  function resetCurrentCourse(){
+    const course=state.modules.find(m=>m.id===currentModuleId);if(!course)return;
+    const ok=confirm(`RESET DU COURS\n\n« ${course.courseName} » — ${course.professeur}\n\nCette action remet toutes les compétences au niveau D, efface les notes de progression et réinitialise les échéances de révision. Le nom des compétences et le Style Lock sont conservés.\n\nContinuer ?`);
+    if(!ok)return;
+    const now=Date.now();
+    const preservedStyle=extractStyleLock(course.continuity);
+    course.abilities=(course.abilities||[]).map(a=>({name:a.name,niveau:'D',note:'',review:{lastReviewedAt:now,nextReviewAt:now,intervalDays:1,successCount:0,lastResult:'reset',history:[]}}));
+    course.continuity=`${preservedStyle}\nLEARNING_STATE: Progression réinitialisée volontairement. Toutes les compétences sont considérées comme non étudiées.\nSESSION_STATE: Nouvelle première session ; aucun apprentissage antérieur ne doit être présumé.\nNEXT_ACTION: Lire intégralement le support fourni, cartographier le cours et commencer le premier bloc pédagogique.`;
+    course.updatedAt=now;course.lastCheckpointAt=now;course.date=new Date().toLocaleDateString('fr-FR');
+    saveState();renderModulePage(course);
+    const checkpoint=buildCourseCheckpoint(course);
+    const prompt=`${buildStandalonePromptHeader(course,checkpoint)}\n\nMODE DE TRAVAIL : RESET — RECOMMENCER CE COURS DEPUIS ZÉRO\n\nIMPORTANT : cette demande est une remise à zéro pédagogique explicite. Ignore toute ancienne maîtrise, toute ancienne réponse et tout ancien raisonnement. Le niveau D de chaque compétence signifie qu'elle doit être considérée comme non étudiée dans cette nouvelle progression. Le nom des compétences est seulement une liste de repères provisoires : vérifie-la et complète-la à partir du support joint.\n\nMISSION\n1. Lis intégralement le support joint avant de commencer.\n2. Construis une cartographie concise du chapitre : objectifs, prérequis, grandes parties, concepts fondamentaux et notions difficiles.\n3. Commence ensuite le premier bloc et enseigne-le en profondeur, sans surcharge cognitive.\n4. Explique le pourquoi et les mécanismes de chaque notion importante. Ne transforme pas le cours en simple résumé.\n5. Après le premier bloc, pose quelques questions de récupération active, une par une, et attends mes réponses.\n6. Considère toutes les compétences actuellement au niveau D comme non acquises. Ne les promeus qu'après démonstration réelle.\n7. Le Style Lock et les exemples stylistiques ont été conservés uniquement pour reproduire la même expérience pédagogique ; ils ne constituent pas une mémoire de mes connaissances.\n8. À la fin de la session, lorsque je demande CHECKPOINT, produis le JSON complet avec toutes les compétences et le format obligatoire.`;
+    openPromptModal('↺ RESET · RECOMMENCER DEPUIS ZÉRO',prompt,'La progression du cours a été remise à zéro dans le passeport. Copie ce prompt dans une nouvelle conversation, puis joins le support original.');
+  }
+
+  /* =========================================================
+     COURSE CHECKPOINT EXPORT — TWO WAYS TO RESUME
+     ========================================================= */
+  function buildCourseCheckpoint(course){
+    const abilities=(course.abilities||[]).map(a=>({name:a.name,niveau:a.niveau,note:a.note||''}));
+    const reviewState=Object.fromEntries((course.abilities||[]).map(a=>[a.name,a.review||makeReviewState(a.niveau)]));
+    const fallback='STYLE_LOCK: Non initialisé. STYLE_EXAMPLES: Aucun extrait authentique disponible. LEARNING_STATE: Voir les compétences de ce checkpoint. SESSION_STATE: À reprendre depuis la prochaine session du cours. NEXT_ACTION: Lire le présent prompt autonome et poursuivre le cours à partir des compétences fournies.';
+    const baseContinuity=String(course.continuity||fallback).replace(/(?:\\n|\n)?PASSPORT_REVIEW_STATE_V1:\{[^\n]*\}/g,'').trim();
+    const continuity=`${baseContinuity}\nPASSPORT_REVIEW_STATE_V1:${JSON.stringify(reviewState)}`;
+    abilities.push({name:'__META_CONTINUITY__',niveau:'S',note:continuity});
+    return {matiere:course.matiere,sous_titre:`Cours : ${course.courseName} | Professeur : ${course.professeur}`,abilities};
+  }
+  function showCourseCheckpointJSON(){
+    const course=state.modules.find(m=>m.id===currentModuleId);if(!course)return;
+    const json=JSON.stringify(buildCourseCheckpoint(course),null,2);
+    openPromptModal('💾 CHECKPOINT DU PASSEPORT',json,'Export fidèle du cours sélectionné. Pour reprendre dans un nouveau chat, joins ce JSON, les consignes pédagogiques et le support du cours.');
+  }
+  function generateCourseCheckpointPrompt(){
+    const course=state.modules.find(m=>m.id===currentModuleId);if(!course)return;
+    const checkpoint=buildCourseCheckpoint(course);
+    const prompt=`${buildStandalonePromptHeader(course,checkpoint)}\n\nMODE DE TRAVAIL : CONTINUER LE COURS ET PRÉPARER SON CHECKPOINT\nLis le support joint. Reprends exactement au point indiqué dans SESSION_STATE et NEXT_ACTION. Si aucun bloc précis n'est indiqué, identifie le prochain bloc non étudié dans le support. Dans tous les cas, explique le bloc en profondeur AVANT toute question : ne commence ni par un quiz ni par une vérification des connaissances. Termine l'explication et sa synthèse, puis pose une seule question de compréhension et attends ma réponse. Poursuis le cours de cette manière, bloc par bloc.\n\nÀ LA DEMANDE « CHECKPOINT »\nGénère uniquement un JSON valide, sans texte autour, contenant exactement trois clés racines : matiere, sous_titre, abilities. matiere doit être exactement « ${course.matiere} ». sous_titre doit être exactement « Cours : ${course.courseName} | Professeur : ${course.professeur} ». Inclue toutes les compétences connues et l'objet __META_CONTINUITY__. Préserve le Style Lock, les exemples authentiques et PASSPORT_REVIEW_STATE_V1 sans le supprimer ni l'inventer. Ne modifie les niveaux que si des performances nouvelles le justifient.`;
+    openPromptModal('📋 CHECKPOINT · PROMPT AUTONOME DE CONTINUITÉ',prompt,'Le Master Prompt complet et le checkpoint sont intégrés. Colle le prompt dans un chat neuf, joins le support du cours, puis demande CHECKPOINT à la fin de la session.');
+  }
+
+  /* =========================================================
+     CHECKPOINT FEEDER / STRICT SPECIALTY VALIDATION
+     ========================================================= */
+  function openFeederModal(){SoundFX.blip();document.getElementById('feederModal').classList.add('open');}
+  function closeFeederModal(){SoundFX.blip();document.getElementById('feederModal').classList.remove('open');}
+  function openGuideModal(){SoundFX.blip();document.getElementById('guideModal').classList.add('open');}
+  function closeGuideModal(){SoundFX.blip();document.getElementById('guideModal').classList.remove('open');}
+  function loadSampleCheckpoint(){
+    const sample={matiere:'Pédiatrie',sous_titre:"Cours : Carences Nutritionnelles chez l'Enfant | Professeur : Pr. N. Erreimi",abilities:[
+      {name:'Anthropométrie & Courbes AFPA',niveau:'A',note:'Interpréter les courbes et les seuils de déviation.'},
+      {name:'Diagnostic Clinique MPE',niveau:'B',note:'Différencier les tableaux cliniques et les classifications.'},
+      {name:'PEC Nutritionnelle',niveau:'A',note:'Comprendre la logique des phases thérapeutiques.'},
+      {name:'__META_CONTINUITY__',niveau:'S',note:'STYLE_LOCK: Exemple de style à remplacer par le vrai profil. STYLE_EXAMPLES: À initialiser depuis la conversation d’origine. LEARNING_STATE: Exemple de progression. SESSION_STATE: Reprendre la prochaine compétence. NEXT_ACTION: Interroger sur la compétence la plus fragile.'}
+    ]};
+    document.getElementById('checkpointInput').value=JSON.stringify(sample,null,2);showToast('Exemple de checkpoint chargé.');
+  }
+  function copyPromptTemplate(){copyText(document.getElementById('promptTemplateBox').textContent).then(ok=>showToast(ok?'Prompt modèle copié.':'Copie manuelle requise.'));SoundFX.sparkle();}
+  function parseCheckpointText(raw){
+    const text=String(raw||'').trim();if(!text)return null;
+    let candidate=text;const fence=text.match(/```(?:json)?\s*([\s\S]*?)```/i);if(fence)candidate=fence[1].trim();
+    let obj=null;try{obj=JSON.parse(candidate);}catch(e){
+      const first=candidate.indexOf('{'),last=candidate.lastIndexOf('}');if(first>=0&&last>first){try{obj=JSON.parse(candidate.slice(first,last+1));}catch(err){}}
+    }
+    if(!obj||typeof obj!=='object')return null;
+    const specialty=normalizeSpecialty(obj.matiere);
+    if(!specialty)return {invalidSpecialty:obj.matiere||'Non renseignée'};
+    const sub=parseCourseSubtitle(obj.sous_titre||obj.subtitle||obj.chapitre||'');
+    const courseName=String(obj.cours||obj.courseName||sub.courseName||'Cours sans titre').trim();
+    const professor=String(obj.professeur||obj.professor||sub.professor||'Professeur non renseigné').trim();
+    const rawAbilities=Array.isArray(obj.abilities)?obj.abilities:(Array.isArray(obj.competences)?obj.competences:[]);
+    const meta=rawAbilities.find(a=>a&&a.name==='__META_CONTINUITY__');
+    const continuity=meta?String(meta.note||''):'';
+    let importedReviewState={};
+    const reviewMatch=continuity.match(/PASSPORT_REVIEW_STATE_V1:(\{[^\n]*\})/);
+    if(reviewMatch){try{importedReviewState=JSON.parse(reviewMatch[1]);}catch(e){}}
+    const abilities=rawAbilities.filter(a=>a&&a.name!=='__META_CONTINUITY__').map(a=>({name:String(a.name||a.nom||'Compétence').trim(),niveau:normalizeGrade(a.niveau||a.grade||a.level||'D'),note:String(a.note||a.rappel||''),review:importedReviewState[a.name]||undefined})).filter(a=>a.name);
+    if(!abilities.length)return {invalidData:true};
+    return {matiere:specialty,courseName,professeur:professor,sous_titre:`Cours : ${courseName} | Professeur : ${professor}`,abilities,continuity};
+  }
+  function upsertCheckpoint(parsed){
+    const now=Date.now();
+    const existing=state.modules.find(c=>c.matiere===parsed.matiere&&normalizeText(c.courseName)===normalizeText(parsed.courseName)&&normalizeText(c.professeur)===normalizeText(parsed.professeur));
+    if(existing){
+      const oldByName=new Map((existing.abilities||[]).map(a=>[normalizeText(a.name),a]));
+      const incomingNames=new Set(parsed.abilities.map(a=>normalizeText(a.name)));
+      const updatedAbilities=parsed.abilities.map(next=>{
+        const old=oldByName.get(normalizeText(next.name));
+        if(old)return normalizeAbility({...next,review:old.review});
+        return normalizeAbility(next,now);
+      });
+      const notIncludedYet=(existing.abilities||[]).filter(old=>!incomingNames.has(normalizeText(old.name)));
+      existing.abilities=[...updatedAbilities,...notIncludedYet];
+      existing.continuity=parsed.continuity||existing.continuity||'';
+      existing.checkpointCount=(existing.checkpointCount||1)+1;existing.updatedAt=now;existing.lastCheckpointAt=now;existing.date=new Date().toLocaleDateString('fr-FR');
+      return {course:existing,updated:true};
+    }
+    const index=state.modules.length;
+    const course={id:`course_${now}_${Math.random().toString(36).slice(2,7)}`,matiere:parsed.matiere,courseName:parsed.courseName,professeur:parsed.professeur,sous_titre:parsed.sous_titre,date:new Date().toLocaleDateString('fr-FR'),createdAt:now,updatedAt:now,lastCheckpointAt:now,checkpointCount:1,continuity:parsed.continuity||'',shapeIdx:index%STAMP_SHAPES.length,inkIdx:index%5,tilt:(index%2===0?-1:1)*(3+(index%4)),abilities:parsed.abilities.map(a=>normalizeAbility(a,now))};
+    state.modules.unshift(course);return {course,updated:false};
+  }
+  function submitCheckpoint(){
+    const parsed=parseCheckpointText(document.getElementById('checkpointInput').value);
+    if(!parsed){showToast('JSON non reconnu. Vérifie le format du checkpoint.');return;}
+    if(parsed.invalidSpecialty){showToast(`Spécialité refusée : ${parsed.invalidSpecialty}. Choisis uniquement les quatre modules autorisés.`);return;}
+    if(parsed.invalidData){showToast('Aucune compétence médicale valide trouvée.');return;}
+    const result=upsertCheckpoint(parsed);saveState();closeFeederModal();document.getElementById('checkpointInput').value='';
+    triggerStampSlam(result.course.matiere,()=>openSpecialtyView(result.course.matiere));
+    showToast(result.updated?'Passeport du cours mis à jour.':'Nouveau cours ajouté au passeport.');
+  }
+
+  /* =========================================================
+     STAMP ANIMATION / PROMPT COPY
+     ========================================================= */
+  function triggerStampSlam(title,onDone){
+    const overlay=document.getElementById('stampSlamOverlay');document.getElementById('slamTitle').textContent=String(title).toUpperCase();document.getElementById('slamSub').textContent='PASSEPORT MIS À JOUR';overlay.classList.add('active');
+    SoundFX.stampThump();document.body.classList.add('shaking');setTimeout(()=>document.body.classList.remove('shaking'),380);
+    const cx=window.innerWidth/2,cy=window.innerHeight/2;
+    for(let i=0;i<16;i++){
+      const part=document.createElement('div');part.className='ink-particle';part.style.left=cx+'px';part.style.top=cy+'px';
+      const angle=Math.PI*2*i/16+Math.random()*.25,dist=80+Math.random()*110;part.style.transition='transform .55s ease-out, opacity .55s ease-out';document.body.appendChild(part);
+      requestAnimationFrame(()=>{part.style.transform=`translate(${Math.cos(angle)*dist}px,${Math.sin(angle)*dist}px) scale(.4)`;part.style.opacity='0';});setTimeout(()=>part.remove(),600);
+    }
+    setTimeout(()=>{SoundFX.sparkle();overlay.classList.remove('active');if(onDone)onDone();},1050);
+  }
+
+  /* =========================================================
+     BACKUP / RESTORE / AES-GCM ENCRYPTION
+     ========================================================= */
+  function makeBackupEnvelope(){
+    const snapshot=JSON.parse(JSON.stringify(state));
+    return {format:'passeport-medical-backup',schemaVersion:3,app:'Passeport Médical',exportedAt:new Date().toISOString(),data:snapshot};
+  }
+  function downloadTextFile(text,filename,mime='application/json'){
+    const blob=new Blob([text],{type:mime});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement('a');a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  async function restorePreviousSnapshot(){
+    let candidates=[];
+    const localPrevious=safeLocalGet(BACKUP_STORAGE_KEY);
+    if(localPrevious){const parsed=parseStoredCandidate(localPrevious,'copie locale précédente');if(parsed)candidates.push(parsed);}
+    try{
+      const rows=await readIndexedSnapshots();
+      const previous=rows.find(r=>r.id==='previous');
+      if(previous){const parsed=parseStoredCandidate(previous.json,'copie IndexedDB précédente');if(parsed)candidates.push(parsed);}
+    }catch(e){}
+    candidates.sort((a,b)=>b.savedAt-a.savedAt);
+    if(!candidates.length){showToast('Aucune copie automatique précédente disponible.');return;}
+    if(!confirm('Restaurer la dernière copie automatique précédente ? Les données actuelles seront remplacées.'))return;
+    try{
+      state=normalizeImportedState(candidates[0].data);
+      saveState();renderStampsGrid();updateGlobalStats();showToast('Copie automatique précédente restaurée.');showSpreadView();
+    }catch(err){showToast('Récupération impossible : '+err.message);}
+  }
+  function exportBackupJSON(){
+    state.lastBackupAt=Date.now();saveState();
+    const envelope=makeBackupEnvelope();
+    downloadTextFile(JSON.stringify(envelope,null,2),'passeport_medical_backup.json');
+    SoundFX.sparkle();showToast('Backup JSON exporté.');
+  }
+  function base64FromBytes(bytes){let binary='';bytes.forEach(b=>binary+=String.fromCharCode(b));return btoa(binary);}
+  function bytesFromBase64(value){const binary=atob(value);return Uint8Array.from(binary,c=>c.charCodeAt(0));}
+  async function deriveBackupKey(password,salt,iterations){
+    const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+    return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+  }
+  function openCryptoModal(mode,payload=null){
+    pendingCryptoAction=mode;pendingEncryptedPayload=payload;
+    const isExport=mode==='export';
+    document.getElementById('cryptoModalTitle').textContent=isExport?'🔐 EXPORT CHIFFRÉ':'🔓 DÉCHIFFRER LE BACKUP';
+    document.getElementById('cryptoModalDescription').textContent=isExport
+      ?'Le backup sera chiffré dans ton navigateur avec AES-256-GCM et PBKDF2-SHA-256. Aucun mot de passe ni fichier n’est envoyé à un serveur.'
+      :'Entre le mot de passe utilisé lors de l’export chiffré. Le contenu ne sera restauré qu’après vérification de son intégrité.';
+    document.getElementById('cryptoConfirmWrap').style.display=isExport?'block':'none';
+    document.getElementById('cryptoPassword').value='';document.getElementById('cryptoPasswordConfirm').value='';
+    document.getElementById('cryptoPassword').autocomplete=isExport?'new-password':'current-password';
+    document.getElementById('cryptoSubmitBtn').textContent=isExport?'🔐 Chiffrer et exporter':'🔓 Déchiffrer et restaurer';
+    document.getElementById('cryptoWarning').textContent='Attention : si tu perds ce mot de passe, le contenu du fichier chiffré sera irrécupérable.';
+    document.getElementById('cryptoModal').classList.add('open');document.getElementById('cryptoModal').setAttribute('aria-hidden','false');
+    setTimeout(()=>document.getElementById('cryptoPassword').focus(),50);
+  }
+  function closeCryptoModal(){document.getElementById('cryptoModal').classList.remove('open');document.getElementById('cryptoModal').setAttribute('aria-hidden','true');pendingCryptoAction=null;pendingEncryptedPayload=null;}
+  async function confirmCryptoAction(){
+    const password=document.getElementById('cryptoPassword').value;
+    const confirmation=document.getElementById('cryptoPasswordConfirm').value;
+    if(!password || password.length<12){showToast('Utilise un mot de passe d’au moins 12 caractères.');return;}
+    if(pendingCryptoAction==='export' && password!==confirmation){showToast('Les deux mots de passe sont différents.');return;}
+    if(!window.crypto?.subtle){showToast('Chiffrement indisponible dans ce contexte. Ouvre le site en HTTPS ou sur localhost.');return;}
+    const action=pendingCryptoAction;const payload=pendingEncryptedPayload;
+    const button=document.getElementById('cryptoSubmitBtn');button.disabled=true;button.textContent='TRAITEMENT…';
+    try{
+      if(action==='export'){
+        const salt=crypto.getRandomValues(new Uint8Array(16));
+        const iv=crypto.getRandomValues(new Uint8Array(12));
+        const iterations=310000;
+        const key=await deriveBackupKey(password,salt,iterations);
+        const plain=new TextEncoder().encode(JSON.stringify(makeBackupEnvelope()));
+        const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,tagLength:128},key,plain);
+        const encrypted={format:'passeport-medical-encrypted',version:1,cipher:'AES-256-GCM',kdf:'PBKDF2-SHA-256',iterations,salt:base64FromBytes(salt),iv:base64FromBytes(iv),ciphertext:base64FromBytes(new Uint8Array(cipher))};
+        downloadTextFile(JSON.stringify(encrypted,null,2),'passeport_medical_backup_chiffre.json');
+        closeCryptoModal();SoundFX.sparkle();showToast('Backup chiffré exporté. Garde le mot de passe séparément.');
+      }else if(action==='import'){
+        const envelope=payload;
+        if(!envelope||envelope.format!=='passeport-medical-encrypted'||!envelope.salt||!envelope.iv||!envelope.ciphertext)throw new Error('Enveloppe chiffrée incomplète ou non reconnue.');
+        const iterations=Math.min(1000000,Math.max(100000,Number(envelope.iterations)||310000));
+        const key=await deriveBackupKey(password,bytesFromBase64(envelope.salt),iterations);
+        let plain;
+        try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytesFromBase64(envelope.iv),tagLength:128},key,bytesFromBase64(envelope.ciphertext));}
+        catch(e){throw new Error('Mot de passe incorrect ou fichier chiffré endommagé.');}
+        const decoded=new TextDecoder().decode(plain);const imported=parseBackupText(decoded);
+        closeCryptoModal();await restoreBackupPayload(imported);
+      }
+    }catch(err){showToast(err.message||'Opération de chiffrement/restauration impossible.');}
+    finally{button.disabled=false;button.textContent=action==='export'?'🔐 Chiffrer et exporter':'🔓 Déchiffrer et restaurer';}
+  }
+  function parseBackupText(raw){
+    let text=String(raw??'').replace(/^\uFEFF/,'').trim();
+    const fence=text.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);if(fence)text=fence[1].trim();
+    try{return JSON.parse(text);}catch(firstError){
+      const first=text.indexOf('{'),last=text.lastIndexOf('}');
+      if(first>=0&&last>first){try{return JSON.parse(text.slice(first,last+1));}catch(secondError){}}
+      throw new Error('Le fichier ne contient pas de JSON valide. Vérifie qu’il s’agit bien du backup .json et non d’un fichier HTML ou texte.');
+    }
+  }
+  function unwrapBackupPayload(parsed){
+    if(parsed?.format==='passeport-medical-encrypted')return {encrypted:parsed};
+    if(parsed?.data&&Array.isArray(parsed.data.modules))return {stateData:parsed.data};
+    if(parsed?.state&&Array.isArray(parsed.state.modules))return {stateData:parsed.state};
+    if(Array.isArray(parsed?.modules))return {stateData:parsed};
+    if(parsed&&typeof parsed==='object'&&parsed.matiere&&Array.isArray(parsed.abilities))return {checkpoint:parsed};
+    throw new Error('Format JSON reconnu, mais ce n’est ni un backup complet (modules) ni un checkpoint de cours (matiere + abilities).');
+  }
+  async function restoreBackupPayload(parsed){
+    const unwrapped=unwrapBackupPayload(parsed);
+    if(unwrapped.encrypted){openCryptoModal('import',unwrapped.encrypted);return;}
+    if(unwrapped.checkpoint){
+      const raw=JSON.stringify(unwrapped.checkpoint);const checkpoint=parseCheckpointText(raw);
+      if(!checkpoint||checkpoint.invalidSpecialty||checkpoint.invalidData)throw new Error('Checkpoint de cours invalide ou spécialité non autorisée.');
+      const result=upsertCheckpoint(checkpoint);saveState();renderStampsGrid();showToast(result.updated?'Checkpoint du cours importé et fusionné.':'Cours importé depuis le checkpoint.');
+      openSpecialtyView(result.course.matiere);return;
+    }
+    if(!confirm('Restaurer ce backup ? Les données actuelles du passeport seront remplacées. Exporte d’abord un backup actuel si tu veux le conserver.'))return;
+    const restored=normalizeImportedState(unwrapped.stateData);
+    state=restored;saveState();renderStampsGrid();updateGlobalStats();SoundFX.sparkle();showToast(`Backup restauré : ${state.modules.length} cours importé(s).`);showSpreadView();
+  }
+  async function importBackupJSON(event){
+    const file=event.target.files?.[0];if(!file)return;
+    try{
+      const text=await file.text();
+      const parsed=parseBackupText(text);
+      const unwrapped=unwrapBackupPayload(parsed);
+      if(unwrapped.encrypted){openCryptoModal('import',unwrapped.encrypted);}
+      else await restoreBackupPayload(parsed);
+    }catch(err){
+      console.error('Import backup:',err);
+      showToast(err.message||'Import impossible. Le fichier est peut-être endommagé.');
+    }finally{event.target.value='';}
+  }
+
+  /* =========================================================
+     BOOT
+     ========================================================= */
+  window.addEventListener('pagehide',()=>{
+    try{state.version=3;state.savedAt=Date.now();localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){}
+  });
+  loadState().catch(error=>{
+    console.error('Initialisation du passeport:',error);
+    setStorageStatus('Erreur de chargement. Ne recharge pas avant d’avoir exporté/récupéré tes sauvegardes.',false);
+    updateGlobalStats();renderStampsGrid();
+  });
+</script>
+</body>
+</html>
