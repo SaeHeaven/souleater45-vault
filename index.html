@@ -14,10 +14,10 @@
        DESIGN TOKENS & RESET
        ============================================ */
     :root {
-      /* Cozy sage-green cutting mat desk */
-      --mat-bg: #587c65;
-      --mat-grid: rgba(255, 255, 255, 0.14);
-      --mat-grid-major: rgba(255, 255, 255, 0.25);
+      /* Dark walnut administrative desk with a leather writing mat */
+      --mat-bg: #4b2f22;
+      --mat-grid: rgba(255, 255, 255, 0.035);
+      --mat-grid-major: rgba(255, 255, 255, 0.055);
 
       /* Passport leatherette cover */
       --cover-bg: #5a1c2d;
@@ -65,14 +65,39 @@
       color: var(--ink-dark);
       background-color: var(--mat-bg);
       background-image:
-        linear-gradient(var(--mat-grid-major) 2px, transparent 2px),
-        linear-gradient(90deg, var(--mat-grid-major) 2px, transparent 2px),
-        linear-gradient(var(--mat-grid) 1px, transparent 1px),
-        linear-gradient(90deg, var(--mat-grid) 1px, transparent 1px),
-        radial-gradient(circle at 50% 45%, rgba(255, 248, 220, 0.14), rgba(18, 30, 22, 0.35));
-      background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px, 100% 100%;
-      background-position: -1px -1px, -1px -1px, -1px -1px, -1px -1px, center;
-      image-rendering: pixelated;
+        radial-gradient(ellipse at 50% 42%, rgba(247, 220, 176, 0.11), transparent 58%),
+        linear-gradient(115deg, rgba(18, 10, 6, 0.30), transparent 28%, transparent 70%, rgba(18, 10, 6, 0.38)),
+        repeating-linear-gradient(90deg, #4b2d20 0px, #60402d 42px, #714a32 78px, #563522 126px, #4a2b1e 172px),
+        repeating-linear-gradient(0deg, transparent 0px, rgba(22, 11, 6, 0.10) 2px, transparent 5px, transparent 116px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 160px;
+      background-position: center;
+      background-attachment: fixed;
+      image-rendering: auto;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 12px;
+      z-index: 0;
+      pointer-events: none;
+      border: 1px solid rgba(241, 207, 154, 0.12);
+      box-shadow: inset 0 0 75px rgba(18, 8, 4, 0.22), 0 0 0 7px rgba(30, 15, 9, 0.10);
+    }
+    body::after {
+      content: '';
+      position: fixed;
+      z-index: 0;
+      pointer-events: none;
+      width: min(78vw, 980px);
+      height: min(78vh, 680px);
+      left: 50%;
+      top: 52%;
+      transform: translate(-50%, -50%);
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(31, 57, 45, 0.86), rgba(27, 48, 39, 0.96));
+      border: 7px solid rgba(25, 15, 10, 0.40);
+      box-shadow: 0 25px 65px rgba(10, 5, 3, 0.40), inset 0 0 0 2px rgba(226, 203, 157, 0.12);
+      opacity: 0.62;
     }
 
     /* Screen Shake Animation for Rubber Stamp Slam */
@@ -1325,6 +1350,94 @@
       .course-action-card p { font-size:14px; }
     }
 
+
+    /* =========================================================
+       QUEST BOARD / CAREER PROGRESSION / ACHIEVEMENTS
+       ========================================================= */
+    .career-gate-box {
+      margin-top: 12px;
+      padding: 10px 11px;
+      background: #f7edd4;
+      border: 2px solid #a88a55;
+      box-shadow: inset 0 0 0 2px rgba(255,255,255,.55);
+    }
+    .career-gate-title {
+      font-family: var(--font-pixel);
+      font-size: 8px;
+      color: var(--cover-bg);
+      margin-bottom: 7px;
+      line-height: 1.6;
+    }
+    .career-gate-text { font-size: 14px; line-height: 1.4; color: var(--ink-muted); }
+    .career-disclaimer { display:block; margin-top:6px; font-size:11px; color:#765c43; line-height:1.35; }
+    .quest-board {
+      margin: 14px 0;
+      padding: 12px;
+      background: linear-gradient(145deg, #f5e8c9, #eadbb7);
+      border: 3px solid #35241b;
+      box-shadow: 3px 4px 0 rgba(30,18,12,.28), inset 0 0 0 2px rgba(255,255,255,.42);
+      position: relative;
+    }
+    .quest-board::before {
+      content:'DOSSIER DE MISSION';
+      position:absolute;
+      top:-9px;
+      left:12px;
+      padding:2px 7px;
+      background:#5a1c2d;
+      color:var(--gold);
+      border:1px solid #2b0a14;
+      font-family:var(--font-pixel);
+      font-size:6px;
+      letter-spacing:.4px;
+    }
+    .quest-board-head { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:5px 0 10px; }
+    .quest-board-title { font-family:var(--font-pixel); color:var(--cover-bg); font-size:9px; line-height:1.6; }
+    .streak-badge { white-space:nowrap; background:#fff3c4; color:#854d0e; border:2px solid #b7791f; padding:5px 7px; font-family:var(--font-pixel); font-size:7px; }
+    .quest-columns { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .quest-section { background:rgba(255,253,245,.74); border:2px solid #b9a47a; padding:9px; }
+    .quest-section-title { display:flex; justify-content:space-between; align-items:center; gap:8px; font-family:var(--font-pixel); font-size:7px; color:#5a1c2d; margin-bottom:8px; }
+    .quest-list { display:flex; flex-direction:column; gap:7px; }
+    .quest-card { padding:8px; background:#fffdf5; border:2px solid #cbb98e; }
+    .quest-card.complete { border-color:#27804b; background:#edf8ed; }
+    .quest-card.locked { opacity:.58; filter:grayscale(.3); }
+    .quest-line { display:flex; align-items:flex-start; justify-content:space-between; gap:7px; }
+    .quest-name { font-size:14px; font-weight:700; color:#35251d; line-height:1.25; }
+    .quest-reward { white-space:nowrap; font-family:var(--font-pixel); font-size:7px; color:#805500; background:#fff1bf; border:1px solid #c69b34; padding:3px 4px; }
+    .quest-description { margin-top:3px; color:#6b5b4d; font-size:12px; line-height:1.3; }
+    .quest-progress-meta { display:flex; justify-content:space-between; gap:5px; margin-top:7px; color:#514338; font-family:var(--font-pixel); font-size:6px; }
+    .quest-progress { margin-top:4px; height:9px; padding:1px; border:1px solid #4a382b; background:#e4d6b6; }
+    .quest-progress-fill { height:100%; background:repeating-linear-gradient(90deg,#23834d 0 8px,#46a867 8px 11px); transition:width .3s ease; }
+    .quest-status { margin-top:5px; font-size:11px; color:#5d5143; }
+    .quest-card.complete .quest-status { color:#17603a; font-weight:700; }
+    .achievement-shelf { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; padding-top:9px; border-top:1px dashed #bba77a; }
+    .achievement-chip { background:#fff8dd; border:2px solid #b68a32; color:#704c0d; padding:5px 7px; font-size:11px; font-weight:700; }
+    .achievement-chip.locked { opacity:.42; filter:grayscale(1); }
+    .rank-exam-btn { width:100%; margin-top:8px; justify-content:center; font-size:7px; line-height:1.5; }
+
+    /* Administrative desk / unfolding passport animation */
+    .passport-book-shell { filter: drop-shadow(0 18px 22px rgba(12,7,4,.28)); }
+    .passport-book { transform-origin: 50% 45%; transform-style: preserve-3d; }
+    @keyframes bookUnfold {
+      0% { opacity:0; transform:perspective(1600px) rotateY(-22deg) rotateX(5deg) translateY(18px) scale(.92); filter:blur(2px); }
+      58% { opacity:1; transform:perspective(1600px) rotateY(4deg) rotateX(-1deg) translateY(-4px) scale(1.012); filter:blur(0); }
+      78% { transform:perspective(1600px) rotateY(-1.5deg) rotateX(0) translateY(1px) scale(.997); }
+      100% { opacity:1; transform:perspective(1600px) rotateY(0) rotateX(0) translateY(0) scale(1); filter:blur(0); }
+    }
+    @keyframes paperSettle {
+      0% { opacity:0; transform:translateY(13px) rotateX(4deg); }
+      100% { opacity:1; transform:translateY(0) rotateX(0); }
+    }
+    .view-panel.active .passport-book { animation:bookUnfold .82s cubic-bezier(.2,.78,.25,1) both; }
+    .view-panel.active .passport-spread, .view-panel.active .directory-page, .view-panel.active .module-page-inner { animation:paperSettle .58s .16s ease-out both; transform-origin:top center; }
+    .passport-cover { box-shadow: inset -8px 0 16px rgba(0,0,0,.35), inset 10px 0 0 #3f1120, 14px 16px 0 rgba(18,28,22,.45), 0 22px 34px rgba(12,7,4,.32); }
+    .passport-cover:hover { transform:translateY(-5px) rotateY(-3deg); }
+    @media (prefers-reduced-motion: reduce) {
+      .view-panel.active .passport-book, .view-panel.active .passport-spread, .view-panel.active .directory-page, .view-panel.active .module-page-inner { animation:none !important; }
+      .passport-cover-wrap { animation:none !important; }
+    }
+    @media (max-width: 820px) { .quest-columns { grid-template-columns:1fr; } }
+
   </style>
 </head>
 <body>
@@ -1482,6 +1595,13 @@
                 </div>
               </div>
 
+              <div class="career-gate-box">
+                <div class="career-gate-title">🏅 PROCHAINE PROMOTION</div>
+                <div class="career-gate-text" id="careerGateText">Les critères de promotion seront calculés à partir des compétences démontrées.</div>
+                <button class="px-btn gold rank-exam-btn" id="rankExamBtn" onclick="generateRankAssessmentPrompt()" disabled>🛡️ ÉPREUVE DE CHEF DE CLINIQUE</button>
+                <small class="career-disclaimer">Rang de jeu et simulation académique uniquement. Il ne constitue ni un titre hospitalo-universitaire, ni une validation de pratique clinique réelle.</small>
+              </div>
+
               <div class="id-backup-row">
                 <button class="px-btn sm" onclick="exportBackupJSON()">💾 Exporter</button>
                 <button class="px-btn sm gold" onclick="openCryptoModal('export')">🔐 Export chiffré</button>
@@ -1510,6 +1630,24 @@
               <div class="stamps-grid" id="stampsGrid">
                 <!-- Stamps dynamically rendered here -->
               </div>
+
+              <section class="quest-board" aria-label="Quêtes quotidiennes et hebdomadaires">
+                <div class="quest-board-head">
+                  <div class="quest-board-title">⚔️ TABLEAU DES QUÊTES</div>
+                  <div class="streak-badge" id="streakBadge">🔥 0 JOUR</div>
+                </div>
+                <div class="quest-columns">
+                  <section class="quest-section">
+                    <div class="quest-section-title"><span>☀️ QUOTIDIENNES</span><span id="dailyQuestReset">Aujourd’hui</span></div>
+                    <div class="quest-list" id="dailyQuestList"></div>
+                  </section>
+                  <section class="quest-section">
+                    <div class="quest-section-title"><span>📅 HEBDOMADAIRES</span><span id="weeklyQuestReset">Cette semaine</span></div>
+                    <div class="quest-list" id="weeklyQuestList"></div>
+                  </section>
+                </div>
+                <div class="achievement-shelf" id="achievementShelf" aria-label="Trophées"></div>
+              </section>
             </div>
 
           </div>
@@ -1699,7 +1837,7 @@ Spécialités autorisées : Pédiatrie, Néphrologie, Urologie, Gynécologie.'><
         </p>
         <div class="guide-code" id="promptTemplateBox">CHECKPOINT PMP1 — FORMAT COMPACT DU PASSEPORT
 
-Le site accepte aussi l'ancien JSON complet. PMP1 est le format compact recommandé :
+Le site accepte aussi l'ancien JSON complet et les résultats PMR1 de l’épreuve de rang. PMP1 est le format compact recommandé :
 {"f":"PMP1","m":"Pédiatrie","c":"Titre exact du cours","p":"Nom canonique du professeur","a":[["Compétence nouvelle ou modifiée","B","Note concise"]],"x":"SESSION_STATE: ...\nNEXT_ACTION: ...","r":[["Compétence révisée",1766200000000,1766804800000,7,2,"good"]]}
 
 RÈGLES :
@@ -1711,6 +1849,8 @@ RÈGLES :
 - x contient uniquement les sections de continuité modifiées parmi STYLE_LOCK, STYLE_EXAMPLES, LEARNING_STATE, SESSION_STATE et NEXT_ACTION. Les sections omises restent inchangées dans le site.
 - Une omission ne signifie jamais suppression. La suppression d'une compétence, d'un cours ou d'un professeur se fait explicitement dans le site avec confirmation.
 - Réponds avec un JSON compact sur une seule ligne, sans Markdown ni texte autour.
+
+Le format PMR1 sert à importer le verdict de l’épreuve finale ; il ne crée pas une qualification professionnelle.
 
 IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisseur du chat voient les données envoyées. Le site chiffre les données après importation avec AES-GCM. Pour transférer un fichier chiffré, utilise l'export chiffré par mot de passe.</div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
@@ -1827,13 +1967,162 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
   const AVATARS=['🩺','❤️','🧠','🔬','🧪','💊'];
   const GRADES=['D','C','B','A','S'];
   const GRADE_SCORE={D:1,C:2,B:3,A:4,S:5};
-  const GRADE_XP={S:120,A:90,B:65,C:40,D:20};
+  const GRADE_XP={S:120,A:90,B:65,C:40,D:20}; // Legacy display only; progression XP is event-based.
   const STAMP_SHAPES=['stamp-round','stamp-rect','stamp-pill','stamp-oct'];
   const ABILITY_ICONS=['🧬','🩺','📊','🧪','💊','🧠','🩹','📋'];
   const DAY=24*60*60*1000;
+  function localDayKey(ts=Date.now()){
+    const d=new Date(ts);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  }
+  function isoWeekKey(ts=Date.now()){
+    const d=new Date(ts);d.setHours(0,0,0,0);d.setDate(d.getDate()+3-((d.getDay()+6)%7));
+    const first=new Date(d.getFullYear(),0,4);first.setDate(first.getDate()+3-((first.getDay()+6)%7));
+    const week=1+Math.round((d-first)/ (7*DAY));return `${d.getFullYear()}-W${String(week).padStart(2,'0')}`;
+  }
+  function awardXP(points,reason,uniqueId){
+    if(!state.gamification)state.gamification=createDefaultGamification();
+    const game=state.gamification;
+    if(game.xpLedger.some(x=>x.id===uniqueId))return false;
+    const row={id:uniqueId,points:Math.max(0,Math.floor(points)),reason:String(reason||'Activité'),at:Date.now()};
+    game.xpLedger.push(row);game.xpLedger=game.xpLedger.slice(-2000);game.xp+=row.points;return true;
+  }
+  function trackReviewForGamification(course,ability,result,gradeBefore,now){
+    const game=state.gamification=normalizeGamification(state.gamification);
+    const skillId=`${course.id}::${abilityIdentityKey(ability.name)}`;
+    const day=localDayKey(now);const week=isoWeekKey(now);
+    const priorToday=game.events.some(e=>e.type==='review'&&e.skillId===skillId&&e.day===day);
+    game.events.push({type:'review',skillId,courseId:course.id,specialty:course.matiere,abilityName:ability.name,grade:gradeBefore,result,at:now,day,week});
+    game.events=game.events.slice(-5000);
+    if(!game.stats.reviewedSkills.includes(skillId))game.stats.reviewedSkills.push(skillId);
+    if(result==='good'||result==='easy')game.stats.successfulReviews+=1;
+    if(!game.stats.activityDays.includes(day))game.stats.activityDays.push(day);
+    game.stats.activityDays=game.stats.activityDays.slice(-400);
+    const last=game.streak.lastActiveDay;
+    if(last!==day){
+      if(last){const y=new Date(`${last}T12:00:00`);y.setDate(y.getDate()+1);game.streak.current=localDayKey(y.getTime())===day?game.streak.current+1:1;}
+      else game.streak.current=1;
+      game.streak.lastActiveDay=day;
+    }
+    // XP is earned only for an actual in-app review, once per skill per local day.
+    // Imported grades do not award XP and repeated clicks cannot be farmed.
+    let xpEarned=0;
+    if(!priorToday){const points={again:1,hard:3,good:6,easy:8}[result]||0;if(awardXP(points,`Récupération active · ${result}`,`review:${day}:${skillId}`))xpEarned+=points;}
+    const questXP=checkQuestRewards(true);
+    const newAchievements=checkAchievementUnlocks();
+    return {xpEarned:xpEarned+questXP,newAchievements};
+  }
+  function getQuestDefinitions(period){
+    const game=normalizeGamification(state.gamification);const now=Date.now();
+    const events=game.events.filter(e=>e.type==='review'&&(period==='daily'?e.day===localDayKey(now):e.week===isoWeekKey(now)));
+    const totalSkills=state.modules.reduce((n,c)=>n+(c.abilities||[]).length,0);
+    const totalCourses=state.modules.length;
+    const availableSpecialties=new Set(state.modules.map(c=>c.matiere)).size;
+    const unique=(arr,key)=>new Set(arr.map(x=>x[key]).filter(Boolean));
+    const reviewed=unique(events,'skillId');
+    const courseIds=unique(events,'courseId');
+    const specialties=unique(events,'specialty');
+    const weakSkills=new Set(events.filter(e=>GRADE_SCORE[e.grade]<=GRADE_SCORE.B).map(e=>e.skillId));
+    const positiveSkills=new Set(events.filter(e=>e.result==='good'||e.result==='easy').map(e=>e.skillId));
+    const activeDays=unique(events,'day');
+    if(period==='daily'){
+      const weakAvailable=state.modules.some(c=>(c.abilities||[]).some(a=>GRADE_SCORE[normalizeGrade(a.niveau)]<=GRADE_SCORE.B));
+      return [
+        {id:'daily-recall',name:'Mémoire vive',description:'Récupère sans support 3 compétences différentes.',progress:reviewed.size,target:Math.max(1,Math.min(3,totalSkills||3)),reward:15,unlocked:totalSkills>0},
+        {id:'daily-weak',name:weakAvailable?'Traquer une faiblesse':'Consolider une force',description:weakAvailable?'Réactive une compétence de niveau B, C ou D.':'Fais une récupération réussie sur une compétence A ou S.',progress:weakAvailable?weakSkills.size:positiveSkills.size,target:1,reward:10,unlocked:totalSkills>0},
+        {id:'daily-files',name:'Changer de dossier',description:'Travaille dans deux cours différents.',progress:courseIds.size,target:2,reward:10,unlocked:totalCourses>=2}
+      ];
+    }
+    return [
+      {id:'weekly-volume',name:'Tour de garde',description:'Révise 8 compétences distinctes cette semaine.',progress:reviewed.size,target:8,reward:40,unlocked:totalSkills>=8},
+      {id:'weekly-recall',name:'Restitution fiable',description:'Réussis 5 récupérations sans support (Bien ou Facile).',progress:positiveSkills.size,target:5,reward:40,unlocked:totalSkills>=5},
+      {id:'weekly-rhythm',name:'Régularité',description:'Étudie au cours de 4 jours différents.',progress:activeDays.size,target:4,reward:50,unlocked:totalSkills>0},
+      {id:'weekly-cross',name:'Vision transversale',description:'Réactive des connaissances dans deux spécialités.',progress:specialties.size,target:2,reward:50,unlocked:availableSpecialties>=2}
+    ];
+  }
+  function checkQuestRewards(silent=false){
+    const game=state.gamification=normalizeGamification(state.gamification);let earned=0;const now=Date.now();
+    for(const period of ['daily','weekly']){
+      const key=period==='daily'?localDayKey(now):isoWeekKey(now);
+      for(const quest of getQuestDefinitions(period)){
+        if(!quest.unlocked||quest.progress<quest.target)continue;
+        const claimId=`${period}:${key}:${quest.id}`;
+        if(game.claimedQuests.includes(claimId))continue;
+        game.claimedQuests.push(claimId);awardXP(quest.reward,`Quête ${period==='daily'?'quotidienne':'hebdomadaire'} · ${quest.name}`,`quest:${claimId}`);earned+=quest.reward;
+      }
+    }
+    game.claimedQuests=game.claimedQuests.slice(-500);
+    if(earned&&!silent)showToast(`Quête accomplie : +${earned} XP !`);
+    return earned;
+  }
+  function checkAchievementUnlocks(){
+    const game=state.gamification=normalizeGamification(state.gamification);const facts=getCareerFacts();const newly=[];
+    const candidates=[
+      {id:'first-recall',label:'🧠 Première récupération',ok:facts.reviewedSkills>=1},
+      {id:'three-day-streak',label:'🔥 Série de 3 jours',ok:game.streak.current>=3},
+      {id:'twenty-five-reviews',label:'📚 25 révisions',ok:game.stats.successfulReviews>=25},
+      {id:'first-skill-s',label:'✨ Première maîtrise S',ok:facts.countS>=1},
+      {id:'ten-skills-s',label:'🏅 10 maîtrises S',ok:facts.countS>=10},
+      {id:'all-specialties',label:'🗂️ Passeport complet',ok:new Set(state.modules.map(c=>c.matiere)).size===4},
+      {id:'cross-domain',label:'🌐 Raisonnement transversal',ok:facts.specialties>=3&&facts.successfulReviews>=40}
+    ];
+    candidates.forEach(a=>{if(a.ok&&!game.unlockedAchievements.includes(a.id)){game.unlockedAchievements.push(a.id);newly.push(a.label);}});
+    return newly;
+  }
+  function renderQuestBoard(){
+    const dailyEl=document.getElementById('dailyQuestList');const weeklyEl=document.getElementById('weeklyQuestList');
+    if(!dailyEl||!weeklyEl)return;
+    const render=(list)=>list.map(q=>{
+      const value=Math.min(q.progress,q.target);const pct=q.unlocked?Math.round(value/q.target*100):0;const complete=q.unlocked&&q.progress>=q.target;
+      return `<article class="quest-card ${complete?'complete':''} ${!q.unlocked?'locked':''}"><div class="quest-line"><div class="quest-name">${escapeHtml(q.name)}</div><div class="quest-reward">+${q.reward} XP</div></div><div class="quest-description">${escapeHtml(q.description)}</div><div class="quest-progress-meta"><span>${q.unlocked?`${value}/${q.target}`:'À débloquer'}</span><span>${complete?'TERMINÉ':q.unlocked?pct+'%':'—'}</span></div><div class="quest-progress"><div class="quest-progress-fill" style="width:${pct}%"></div></div><div class="quest-status">${complete?'✓ Récompense enregistrée':q.unlocked?'Progression suivie automatiquement':'Ajoute un cours et des compétences pour activer cette quête.'}</div></article>`;
+    }).join('');
+    dailyEl.innerHTML=render(getQuestDefinitions('daily'));
+    weeklyEl.innerHTML=render(getQuestDefinitions('weekly'));
+    const streak=document.getElementById('streakBadge');if(streak)streak.textContent=`🔥 ${normalizeGamification(state.gamification).streak.current} JOUR${normalizeGamification(state.gamification).streak.current>1?'S':''}`;
+    const day=document.getElementById('dailyQuestReset');if(day)day.textContent=new Date().toLocaleDateString('fr-FR',{weekday:'short',day:'2-digit',month:'short'});
+    const week=document.getElementById('weeklyQuestReset');if(week)week.textContent=isoWeekKey();
+    const shelf=document.getElementById('achievementShelf');
+    if(shelf){const earned=normalizeGamification(state.gamification).unlockedAchievements;const defs=[['first-recall','🧠 Première récupération'],['three-day-streak','🔥 Série de 3 jours'],['twenty-five-reviews','📚 25 révisions'],['first-skill-s','✨ Première maîtrise S'],['ten-skills-s','🏅 10 maîtrises S'],['all-specialties','🗂️ Passeport complet'],['cross-domain','🌐 Raisonnement transversal']];shelf.innerHTML=defs.map(([id,label])=>`<span class="achievement-chip ${earned.includes(id)?'':'locked'}" title="${earned.includes(id)?'Trophée débloqué':'Trophée verrouillé'}">${label}</span>`).join('');}
+  }
+  function generateRankAssessmentPrompt(){
+    const career=getCareerRank();const facts=career.facts;
+    const competencies=state.modules.map(c=>({specialty:c.matiere,course:c.courseName,professor:c.professeur,skills:(c.abilities||[]).map(a=>({name:a.name,grade:a.niveau,note:a.note||'',reviews:a.review?.successCount||0}))}));
+    const prompt=`${MASTER_PROMPT}\n\nMISSION : ÉPREUVE DE RANG — CHEF DE CLINIQUE (SIMULATION ACADÉMIQUE)\n\nCONTEXTE\nTu es un examinateur médical exigeant. Tu n'as accès à aucun ancien chat. Les compétences ci-dessous sont un inventaire indicatif, pas une preuve suffisante de maîtrise. Le candidat doit démontrer ses connaissances par des réponses spontanées à des questions inédites.\n\nÉTAT DU PASSEPORT\n${JSON.stringify({facts,competencies},null,2)}\n\nCADRE D'ÉVALUATION\nInspire-toi des compétences intégrées du référentiel CanMEDS : Medical Expert, Communicator, Collaborator, Leader, Health Advocate, Scholar et Professional. Évalue aussi explicitement la sécurité, la gestion de l'incertitude, le raisonnement diagnostique et la médecine fondée sur les preuves.\n\nPROTOCOLE OBLIGATOIRE\n1. N'accorde aucun crédit automatique aux niveaux importés ou aux notes du passeport.\n2. Administre une épreuve orale interactive, une question à la fois, avec des cas cliniques inédits et des questions de justification. Utilise les supports de cours joints comme référentiel du programme.\n3. Vérifie la capacité à structurer l'évaluation, construire un diagnostic différentiel, prioriser les examens, proposer une prise en charge raisonnée, reconnaître les urgences et les limites de compétence, communiquer, collaborer, enseigner et critiquer une donnée scientifique.\n4. Évalue chaque domaine indépendamment : Expertise médicale ; Raisonnement diagnostique ; Prise en charge et sécurité ; Communication ; Collaboration et leadership ; Érudition et médecine fondée sur les preuves ; Professionnalisme et éthique.\n5. Ne valide un domaine que si des réponses précises et cohérentes ont été observées. Une absence d'évidence n'est pas une réussite. Une erreur de sécurité majeure interdit PASS.\n6. Pour PASS, exige au moins 85/100, les sept domaines PASS et aucune lacune critique non résolue. Sinon, rends NOT_YET et indique les lacunes.\n7. Cette épreuve évalue une simulation académique écrite/orale. Elle ne permet pas de certifier la pratique réelle, les gestes, la responsabilité hospitalière, l'aptitude professionnelle ou l'obtention du titre officiel de chef de clinique. Ne prétends jamais le contraire.\n\nSORTIE À LA FIN UNIQUEMENT\nAprès avoir terminé toutes les questions et corrections, génère exclusivement un JSON compact sur une seule ligne, sans Markdown :\n{"f":"PMR1","d":"PASS ou NOT_YET","score":0,"domains":[["Expertise médicale","PASS ou NOT_YET","preuve concise"],["Raisonnement diagnostique","PASS ou NOT_YET","preuve concise"],["Prise en charge et sécurité","PASS ou NOT_YET","preuve concise"],["Communication","PASS ou NOT_YET","preuve concise"],["Collaboration et leadership","PASS ou NOT_YET","preuve concise"],["Érudition et médecine fondée sur les preuves","PASS ou NOT_YET","preuve concise"],["Professionnalisme et éthique","PASS ou NOT_YET","preuve concise"]],"gaps":["lacune éventuelle"],"summary":"Bilan concis","at":${Date.now()}}\n\nNe génère pas ce JSON avant que l'épreuve soit réellement terminée. Le candidat doit joindre les supports originaux pertinents et répondre personnellement à toutes les questions.`;
+    openPromptModal('🛡️ ÉPREUVE DE CHEF DE CLINIQUE',prompt,'Copie ce prompt dans une nouvelle conversation, joins les supports pertinents et réponds toi-même à l’épreuve. Le rang est une simulation académique, pas une qualification professionnelle.');
+  }
+  function importRankAssessment(raw){
+    const obj=parseBackupText(raw);if(obj?.f!=='PMR1')return false;
+    const domains=Array.isArray(obj.domains)?obj.domains.map(d=>({name:String(d[0]||''),status:String(d[1]||'NOT_YET').toUpperCase()==='PASS'?'PASS':'NOT_YET',evidence:String(d[2]||'')})):[];
+    const allPassed=RANK_DOMAINS.every(name=>domains.some(d=>d.name===name&&d.status==='PASS'));
+    const score=Math.max(0,Math.min(100,Number(obj.score)||0));
+    const quantitativeMissing=getRankGate(5,getCareerFacts()).filter(x=>x!=='épreuve académique finale validée dans les 7 domaines');
+    const declaredPass=String(obj.d||'NOT_YET').toUpperCase()==='PASS'&&score>=85&&allPassed&&Array.isArray(obj.gaps)&&obj.gaps.length===0;
+    const decision=declaredPass&&quantitativeMissing.length===0?'PASS':'NOT_YET';
+    const gaps=Array.isArray(obj.gaps)?obj.gaps.map(String):[];
+    if(declaredPass&&quantitativeMissing.length)gaps.push('Prérequis du passeport non atteints : '+quantitativeMissing.join(' ; '));
+    state.gamification=normalizeGamification(state.gamification);
+    state.gamification.rankAssessment={decision,score,domains,gaps,summary:String(obj.summary||''),at:Number(obj.at)||Date.now(),format:'PMR1'};
+    saveState();
+    showToast(decision==='PASS'?'Épreuve académique validée et prérequis remplis : rang Chef de clinique (simulation) débloqué.':'Épreuve non validée ou prérequis insuffisants. Consulte les lacunes.');
+    return true;
+  }
+
   const MAX_INTERVAL_DAYS=365;
   const BASE_INTERVAL={D:1,C:2,B:4,A:7,S:14};
-  let state={version:5,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[]};
+  const RANK_DOMAINS=['Expertise médicale','Raisonnement diagnostique','Prise en charge et sécurité','Communication','Collaboration et leadership','Érudition et médecine fondée sur les preuves','Professionnalisme et éthique'];
+  const RANK_LADDER=[
+    {label:'🌱 ÉTUDIANT',minXP:0},
+    {label:'📘 APPRENANT ASSIDU',minXP:150},
+    {label:'⭐ EXTERNE',minXP:450},
+    {label:'🏥 INTERNE',minXP:1000},
+    {label:'🩺 CLINICIEN ACADÉMIQUE',minXP:1800},
+    {label:'🏛️ CHEF DE CLINIQUE · SIMULATION',minXP:3000}
+  ];
+  function createDefaultGamification(){return {xp:0,xpLedger:[],events:[],claimedQuests:[],unlockedAchievements:[],stats:{reviewedSkills:[],successfulReviews:0,activityDays:[]},streak:{current:0,lastActiveDay:''},rankAssessment:null};}
+  function normalizeGamification(raw){
+    const base=createDefaultGamification();const value=raw&&typeof raw==='object'?raw:{};
+    return {xp:Math.max(0,Number(value.xp)||0),xpLedger:Array.isArray(value.xpLedger)?value.xpLedger.slice(-2000):[],events:Array.isArray(value.events)?value.events.slice(-5000):[],claimedQuests:Array.isArray(value.claimedQuests)?value.claimedQuests.slice(-500):[],unlockedAchievements:Array.isArray(value.unlockedAchievements)?value.unlockedAchievements:[],stats:{reviewedSkills:Array.isArray(value.stats?.reviewedSkills)?value.stats.reviewedSkills:[],successfulReviews:Math.max(0,Number(value.stats?.successfulReviews)||0),activityDays:Array.isArray(value.stats?.activityDays)?value.stats.activityDays.slice(-400):[]},streak:{current:Math.max(0,Number(value.streak?.current)||0),lastActiveDay:String(value.streak?.lastActiveDay||'')},rankAssessment:value.rankAssessment&&typeof value.rankAssessment==='object'?value.rankAssessment:null};
+  }
+  let state={version:6,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],gamification:createDefaultGamification()};
   let currentModuleId=null;
   let currentSpecialty='Pédiatrie';
   let currentProfessor='';
@@ -2065,7 +2354,35 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
     // Strict passport rule: the course rank is its weakest verified competence.
     return abilities.reduce((weakest,ab)=>GRADE_SCORE[normalizeGrade(ab.niveau)]<GRADE_SCORE[weakest]?normalizeGrade(ab.niveau):weakest,'S');
   }
-  function getRankInfo(xp){if(xp>=1600)return{label:'👑 CHEF DE CLINIQUE',next:2400,prev:1600};if(xp>=900)return{label:'🏥 INTERNE',next:1600,prev:900};if(xp>=450)return{label:'⭐ EXTERNE',next:900,prev:450};return{label:'🌱 ÉTUDIANT',next:450,prev:0};}
+  function getCareerFacts(){
+    const all=state.modules.flatMap(c=>(c.abilities||[]).map(a=>({course:c,ability:a,grade:normalizeGrade(a.niveau)})));
+    const specialties=new Set(state.modules.map(c=>c.matiere));
+    const countAtLeastA=all.filter(x=>GRADE_SCORE[x.grade]>=GRADE_SCORE.A).length;
+    const countS=all.filter(x=>x.grade==='S').length;
+    const game=normalizeGamification(state.gamification);
+    return {xp:game.xp,competencies:all.length,countAtLeastA,countS,specialties:specialties.size,courses:state.modules.length,reviewedSkills:game.stats.reviewedSkills.length,successfulReviews:game.stats.successfulReviews};
+  }
+  function getRankGate(index,f){
+    const miss=[];
+    const add=(ok,label)=>{if(!ok)miss.push(label);};
+    if(index===1){add(f.xp>=150,'150 XP');add(f.reviewedSkills>=5,'5 compétences révisées distinctes');}
+    if(index===2){add(f.xp>=450,'450 XP');add(f.competencies>=8,'8 compétences enregistrées');add(f.countAtLeastA>=6,'6 compétences au niveau A ou S');add(f.specialties>=1,'1 spécialité travaillée');}
+    if(index===3){add(f.xp>=1000,'1 000 XP');add(f.competencies>=15,'15 compétences');add(f.countAtLeastA>=12,'12 compétences au niveau A ou S');add(f.specialties>=2,'2 spécialités représentées');add(f.successfulReviews>=10,'10 récupérations actives réussies');}
+    if(index===4){add(f.xp>=1800,'1 800 XP');add(f.competencies>=25,'25 compétences');add(f.countAtLeastA>=23,'23 compétences au niveau A ou S');add(f.countS>=8,'8 compétences au niveau S');add(f.specialties>=3,'3 spécialités représentées');add(f.courses>=5,'5 cours étudiés');}
+    if(index===5){
+      add(f.xp>=3000,'3 000 XP');add(f.competencies>=40,'40 compétences');add(f.countAtLeastA>=36,'36 compétences au niveau A ou S');add(f.countS>=16,'16 compétences au niveau S');add(f.specialties===4,'les 4 spécialités représentées');add(f.courses>=8,'8 cours étudiés');add(f.reviewedSkills>=30,'30 compétences révisées activement');add(f.successfulReviews>=50,'50 récupérations actives réussies');
+      const assessment=state.gamification?.rankAssessment;const pass=assessment?.decision==='PASS'&&Number(assessment.score)>=85&&RANK_DOMAINS.every(name=>(assessment.domains||[]).some(d=>d.name===name&&d.status==='PASS'));
+      add(pass,'épreuve académique finale validée dans les 7 domaines');
+    }
+    return miss;
+  }
+  function getCareerRank(){
+    const facts=getCareerFacts();let current=0,next=1;
+    for(let i=1;i<RANK_LADDER.length;i++){const missing=getRankGate(i,facts);if(!missing.length){current=i;next=Math.min(i+1,RANK_LADDER.length-1);}else{next=i;break;}}
+    if(current===RANK_LADDER.length-1)next=current;
+    return {current,next,currentLabel:RANK_LADDER[current].label,nextLabel:RANK_LADDER[next].label,facts,missing:current===RANK_LADDER.length-1?[]:getRankGate(next,facts)};
+  }
+  function getRankInfo(xp){const r=getCareerRank();return {label:r.currentLabel,next:RANK_LADDER[r.next].minXP,prev:RANK_LADDER[r.current].minXP};}
   function getCourseDue(course){
     const all=(course.abilities||[]).map(a=>a.review?.nextReviewAt||Date.now()).sort((a,b)=>a-b);
     if(!all.length)return{dueAt:null,dueCount:0,total:0};
@@ -2187,9 +2504,10 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
     const normalized=mergeDuplicateCourses(data.modules.map((m,i)=>normalizeCourseRecord(m,i)).filter(Boolean));
     if(data.modules.length>0 && normalized.length===0) throw new Error('Aucun cours reconnu. Vérifie les spécialités et le format de la sauvegarde.');
     return {
-      version:5,
+      version:6,
       student:{name:data.student?.name||'Dr. Junior',year:data.student?.year||'5e Année',avatarIdx:Number(data.student?.avatarIdx)||0},
       modules:normalized,
+      gamification:normalizeGamification(data.gamification),
       savedAt:Number(data.savedAt)||Date.now(),
       lastBackupAt:data.lastBackupAt||null
     };
@@ -2229,17 +2547,20 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
       setStorageStatus('Sauvegarde automatique active · '+storageBackend,true);
     }else if(candidates.length){
       // Do not overwrite a malformed but potentially recoverable backup with an empty state.
-      state={version:5,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],savedAt:Date.now()};
+      state={version:6,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],gamification:createDefaultGamification(),savedAt:Date.now()};
       setStorageStatus('Sauvegarde trouvée mais non restaurable : '+(lastRestoreError?.message||'format inconnu')+'. Importe un backup valide.',false);
       showToast('Sauvegarde non restaurable : aucune donnée existante n’a été écrasée.');
     }else{
       // Do not overwrite an unreadable or undecryptable local vault with a new empty state.
-      state={version:5,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],savedAt:Date.now()};
+      state={version:6,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],gamification:createDefaultGamification(),savedAt:Date.now()};
       if(hadUnreadableStorage){
         setStorageStatus('Sauvegarde locale détectée mais non lisible/déchiffrable. Ne recharge pas et restaure un backup chiffré valide.',false);
         showToast('Sauvegarde existante non lisible : aucune donnée écrasée.');
       }else saveState();
     }
+    const recoveredQuestXP=checkQuestRewards(true);
+    checkAchievementUnlocks();
+    if(recoveredQuestXP)saveState();
     updateGlobalStats();
     renderStampsGrid();
   }
@@ -2251,7 +2572,7 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
   }
   let pendingLocalSave=Promise.resolve();
   function saveState(){
-    state.version=4;state.savedAt=Date.now();
+    state.version=6;state.gamification=normalizeGamification(state.gamification);state.savedAt=Date.now();
     const snapshot=JSON.stringify(state);
     pendingLocalSave=pendingLocalSave.then(async()=>{
       let stored=snapshot,encrypted=false,localOk=false,idbOk=false;
@@ -2272,22 +2593,30 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
   function updateGlobalStats(){
     const totalCourses=state.modules.length;
     const totalAb=state.modules.reduce((n,c)=>n+(c.abilities||[]).length,0);
-    const totalXp=state.modules.reduce((n,c)=>n+(c.abilities||[]).reduce((x,a)=>x+(GRADE_XP[a.niveau]||20),0),0);
+    const totalXp=normalizeGamification(state.gamification).xp;
     const due=state.modules.reduce((n,c)=>n+(c.abilities||[]).filter(a=>(a.review?.nextReviewAt||0)<=Date.now()).length,0);
     const moduleCount=document.getElementById('statModulesCount');if(moduleCount)moduleCount.textContent=totalCourses;
     const abCount=document.getElementById('statAbilitiesCount');if(abCount)abCount.textContent=totalAb;
     const dueEl=document.getElementById('statDueCount');if(dueEl)dueEl.textContent=due;
     const coverCount=document.getElementById('coverStampCount');if(coverCount)coverCount.textContent=`${SPECIALTIES.length} TAMPONS`;
-    const rank=getRankInfo(totalXp);
-    const rankEl=document.getElementById('studentRankBadge');if(rankEl)rankEl.textContent=rank.label;
+    const career=getCareerRank();
+    const rankEl=document.getElementById('studentRankBadge');if(rankEl)rankEl.textContent=career.currentLabel;
     const xpText=document.getElementById('studentXpText');if(xpText)xpText.textContent=`${totalXp} XP`;
-    const next=document.getElementById('studentNextRank');if(next)next.textContent=`CAP ${rank.next} XP`;
-    const fill=document.getElementById('studentXpFill');if(fill){const pct=Math.min(100,Math.round(((totalXp-rank.prev)/(rank.next-rank.prev))*100));fill.style.width=`${Math.max(8,pct)}%`;}
+    const next=document.getElementById('studentNextRank');if(next)next.textContent=career.current===career.next?'RANG MAX':'PROCHAIN : '+career.nextLabel.replace(/^[^A-ZÀ-Ÿ]+/,'');
+    const fill=document.getElementById('studentXpFill');if(fill){const target=RANK_LADDER[career.next].minXP;const prev=RANK_LADDER[career.current].minXP;const pct=career.current===career.next?100:Math.min(100,Math.round(((totalXp-prev)/Math.max(1,target-prev))*100));fill.style.width=`${Math.max(4,pct)}%`;}
     const nameInput=document.getElementById('studentNameInput');if(nameInput)nameInput.value=state.student.name||'Dr. Junior';
     const yearInput=document.getElementById('studentYearInput');if(yearInput)yearInput.value=state.student.year||'5e Année';
     const avatar=document.getElementById('studentAvatar');if(avatar)avatar.textContent=AVATARS[state.student.avatarIdx%AVATARS.length];
     const cleanName=(state.student.name||'ETUDIANT').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);
     const mrz=document.getElementById('mrzCode');if(mrz)mrz.innerHTML=`P&lt;MAR&lt;${cleanName.padEnd(12,'&lt;')}&lt;&lt;MEDICAL&lt;&lt;RPG&lt;&lt;&lt;&lt;&lt;&lt;<br />MED2026&lt;&lt;COURSES${String(totalCourses).padStart(2,'0')}&lt;&lt;XP${String(totalXp).padStart(5,'0')}&lt;&lt;&lt;&lt;&lt;&lt;`;
+    const gate=document.getElementById('careerGateText');
+    const examBtn=document.getElementById('rankExamBtn');
+    if(gate){
+      if(career.current===RANK_LADDER.length-1)gate.textContent='Rang maximal atteint. Épreuve académique validée ; maintiens tes révisions espacées.';
+      else gate.textContent=`Pour atteindre ${career.nextLabel} : ${career.missing.slice(0,4).join(' · ')}${career.missing.length>4?' · + '+(career.missing.length-4)+' autre(s) condition(s)':''}.`;
+    }
+    if(examBtn){const nonAssessment=career.missing.filter(x=>x!=='épreuve académique finale validée dans les 7 domaines');const canAttempt=career.current<5&&career.next===5&&nonAssessment.length===0;examBtn.disabled=!canAttempt;examBtn.title=canAttempt?'Toutes les conditions quantitatives sont réunies.':'L’épreuve se débloque après les prérequis académiques et de progression.';examBtn.textContent=state.gamification?.rankAssessment?.decision==='PASS'?'✅ ÉPREUVE FINALE VALIDÉE':'🛡️ ÉPREUVE DE CHEF DE CLINIQUE';}
+    renderQuestBoard();
   }
   function saveStudentProfile(){state.student.name=document.getElementById('studentNameInput').value.trim()||'Dr. Junior';state.student.year=document.getElementById('studentYearInput').value.trim()||'5e Année';saveState();SoundFX.blip();}
   function cycleAvatar(){state.student.avatarIdx=(state.student.avatarIdx+1)%AVATARS.length;saveState();SoundFX.blip();}
@@ -2296,7 +2625,7 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
      NAVIGATION
      ========================================================= */
   function switchView(id){document.querySelectorAll('.view-panel').forEach(p=>p.classList.remove('active'));document.getElementById(id).classList.add('active');window.scrollTo({top:0,behavior:'smooth'});}
-  function openPassportFromCover(){const cover=document.getElementById('passportCover');const wrap=document.getElementById('coverWrap');wrap.classList.add('opening');SoundFX.pageFlip();cover.classList.add('flipped');setTimeout(()=>{showSpreadView();cover.classList.remove('flipped');wrap.classList.remove('opening');},480);}
+  function openPassportFromCover(){const cover=document.getElementById('passportCover');const wrap=document.getElementById('coverWrap');wrap.classList.add('opening');document.body.classList.add('passport-opening');SoundFX.pageFlip();cover.classList.add('flipped');setTimeout(()=>{showSpreadView();cover.classList.remove('flipped');wrap.classList.remove('opening');setTimeout(()=>document.body.classList.remove('passport-opening'),900);},630);}
   function showCoverView(){SoundFX.pageFlip();switchView('view-cover');}
   function showSpreadView(){SoundFX.pageFlip();renderStampsGrid();updateGlobalStats();switchView('view-spread');}
   function showSpecialtyView(){openSpecialtyView(currentSpecialty);}
@@ -2408,16 +2737,21 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
     course.abilities.splice(index,1);course.updatedAt=Date.now();saveState();renderModulePage(course);showToast('Compétence supprimée.');
   }
   function recordAbilityReview(index,result){
-    const course=state.modules.find(m=>m.id===currentModuleId);const ab=course?.abilities?.[index];if(!ab)return;
-    const review=ab.review||(ab.review=makeReviewState(ab.niveau));const now=Date.now();let interval=Number(review.intervalDays)||getReviewBase(ab.niveau);
+    const course=state.modules.find(m=>m.id===currentModuleId);const ab=course?.abilities?.[index];if(!course||!ab)return;
+    const gradeBefore=normalizeGrade(ab.niveau);const review=ab.review||(ab.review=makeReviewState(gradeBefore));const now=Date.now();let interval=Number(review.intervalDays)||getReviewBase(gradeBefore);
     if(result==='again'){interval=1;review.successCount=0;}
     else if(result==='hard'){interval=Math.max(1,Math.round(interval*1.2));review.successCount=(review.successCount||0)+1;}
     else if(result==='good'){interval=Math.max(interval+1,Math.round(interval*2));review.successCount=(review.successCount||0)+1;}
     else if(result==='easy'){interval=Math.max(interval+2,Math.round(interval*2.5));review.successCount=(review.successCount||0)+1;}
+    else return;
     interval=Math.min(MAX_INTERVAL_DAYS,interval);
     review.lastReviewedAt=now;review.intervalDays=interval;review.nextReviewAt=now+interval*DAY;review.lastResult=result;
     review.history=Array.isArray(review.history)?review.history:[];review.history.push({at:now,result,intervalDays:interval});review.history=review.history.slice(-12);
-    course.updatedAt=now;saveState();renderModulePage(course);showToast(`Révision enregistrée · prochaine dans ${interval} jour(s).`);SoundFX.sparkle();
+    const rewards=trackReviewForGamification(course,ab,result,gradeBefore,now);
+    course.updatedAt=now;saveState();renderModulePage(course);
+    const xpText=rewards?.xpEarned?` · +${rewards.xpEarned} XP`:'';
+    const trophyText=rewards?.newAchievements?.length?` · Trophée : ${rewards.newAchievements[0]}`:'';
+    showToast(`Révision enregistrée${xpText}${trophyText} · prochaine dans ${interval} j.`);SoundFX.sparkle();
   }
   function addAbilityToCurrent(){
     const mod=state.modules.find(m=>m.id===currentModuleId);if(!mod)return;
@@ -2662,8 +2996,10 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
     return {course:state.modules.find(c=>courseIdentityKey(c)===courseIdentityKey(course))||course,updated:false};
   }
   function submitCheckpoint(){
-    const parsed=parseCheckpointText(document.getElementById('checkpointInput').value);
-    if(!parsed){showToast('Checkpoint non reconnu. Colle un JSON PMP1 compact ou un ancien JSON complet.');return;}
+    const rawInput=document.getElementById('checkpointInput').value;
+    try{const rawObject=parseBackupText(rawInput);if(rawObject?.f==='PMR1'){if(importRankAssessment(rawInput)){closeFeederModal();document.getElementById('checkpointInput').value='';updateGlobalStats();return;}}}catch(e){}
+    const parsed=parseCheckpointText(rawInput);
+    if(!parsed){showToast('Checkpoint non reconnu. Colle un JSON PMP1 compact, PMR1 (épreuve de rang) ou un ancien JSON complet.');return;}
     if(parsed.invalidSpecialty){showToast(`Spécialité refusée : ${parsed.invalidSpecialty}. Choisis uniquement les quatre modules autorisés.`);return;}
     if(parsed.invalidData){showToast('Checkpoint incomplet : titre du cours absent ou invalide.');return;}
     const existing=state.modules.some(c=>c.matiere===parsed.matiere&&normalizeText(c.courseName)===normalizeText(parsed.courseName)&&professorIdentityKey(c.professeur)===professorIdentityKey(parsed.professeur));
