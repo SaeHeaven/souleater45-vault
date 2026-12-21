@@ -1284,6 +1284,18 @@
     .review-btn.hard { background:#fef3c7; }
     .review-btn.good { background:#dcfce7; }
     .review-btn.easy { background:#dbeafe; }
+    .ability-delete-btn {
+      border:2px solid #7f1d1d;
+      background:#ffe4e6;
+      color:#9f1239;
+      padding:5px 8px;
+      font-family:var(--font-pixel);
+      font-size:7px;
+      cursor:pointer;
+      margin-left:4px;
+    }
+    .ability-delete-btn:hover { background:#fecdd3; }
+    .professor-management-note { margin:-7px 0 14px; color:var(--ink-muted); font-size:13px; line-height:1.4; }
     .prompt-modal .retro-modal { max-width:820px; }
     .prompt-modal .terminal-textarea { min-height:310px; }
     .course-context-label {
@@ -1480,7 +1492,7 @@
                 </label>
               </div>
               <div id="storageStatus" class="course-context-label" role="status" aria-live="polite" style="margin-top:9px;">Initialisation de la sauvegarde automatique…</div>
-              <div class="course-context-label" style="margin-top:5px;">Sauvegarde locale automatique (IndexedDB + copie de secours). L’export chiffré protège le fichier externe ; les données locales du navigateur ne sont pas chiffrées par défaut.</div>
+              <div class="course-context-label" style="margin-top:5px;">Sauvegarde locale automatique chiffrée avec une clé non exportable propre à ce navigateur lorsque WebCrypto/IndexedDB sont disponibles. L’export chiffré par mot de passe reste indispensable pour transférer ou restaurer sur un autre appareil.</div>
 
               <div class="mrz-code" id="mrzCode">
                 P&lt;MAR&lt;PASSEPORT&lt;&lt;MEDICAL&lt;&lt;RPG&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;<br />
@@ -1546,7 +1558,9 @@
           <div class="directory-page">
             <div class="directory-topbar">
               <button class="px-btn sm" onclick="showSpecialtyView()">← Retour aux professeurs</button>
-              <button class="px-btn sm crimson" onclick="openFeederModal()">📥 Importer un checkpoint</button>
+              <button class="px-btn sm" onclick="renameCurrentProfessor()">✏ Renommer / fusionner</button>
+              <button class="px-btn sm crimson" onclick="deleteCurrentProfessor()">🗑 Supprimer partout</button>
+              <button class="px-btn sm gold" onclick="openFeederModal()">📥 Importer un checkpoint</button>
             </div>
             <div class="directory-title" id="professorTitle">PROFESSEUR</div>
             <div class="directory-subtitle" id="professorSubtitle">Choisis le cours à consulter.</div>
@@ -1572,6 +1586,8 @@
 
             <div class="module-topbar">
               <button class="px-btn sm" onclick="openProfessorView(currentSpecialty,currentProfessor)">← Retour aux cours</button>
+              <button class="px-btn sm" onclick="renameCurrentCourse()">✏ Renommer le cours</button>
+              <button class="px-btn sm gold" onclick="openCryptoModal('exportCourse')">🔐 Exporter ce cours chiffré</button>
               <button class="px-btn sm crimson" onclick="deleteCurrentModule()">🗑️ Supprimer le cours</button>
             </div>
 
@@ -1644,7 +1660,7 @@
       </div>
       <div class="modal-body">
         <p style="font-size:16px; line-height:1.4; margin-bottom:6px;">
-          Colle le JSON produit par DeepSeek. Le checkpoint sera rangé dans la spécialité, le professeur et le cours correspondants. Un checkpoint du même cours met à jour son passeport au lieu de créer un doublon.
+          Colle le checkpoint compact PMP1 produit par l’IA (ou un ancien JSON). Le site normalise les noms de professeurs, fusionne les doublons et met à jour le cours correspondant. Le contenu importé est ensuite chiffré dans le stockage local de ce navigateur lorsque WebCrypto est disponible.
         </p>
 
         <textarea id="checkpointInput" class="terminal-textarea" placeholder='JSON attendu :
@@ -1679,29 +1695,24 @@ Spécialités autorisées : Pédiatrie, Néphrologie, Urologie, Gynécologie.'><
       </div>
       <div class="modal-body">
         <p style="font-size:16px; line-height:1.45;">
-          Copie ce prompt à la fin d'une session d'étude avec n'importe quelle IA pour générer un bloc compatible avec ton <strong>Passeport Médical</strong> :
+          Copie ce protocole dans ton chat d'étude. Il produit un checkpoint PMP1 compact, que le site importe puis chiffre dans le stockage local. Le texte généré par l'IA n'est pas lui-même chiffré : un modèle doit lire les données pour pouvoir les mettre à jour.
         </p>
-        <div class="guide-code" id="promptTemplateBox">GÉNÈRE UN CHECKPOINT STRICTEMENT AU FORMAT JSON, SANS TEXTE AUTOUR.
+        <div class="guide-code" id="promptTemplateBox">CHECKPOINT PMP1 — FORMAT COMPACT DU PASSEPORT
+
+Le site accepte aussi l'ancien JSON complet. PMP1 est le format compact recommandé :
+{"f":"PMP1","m":"Pédiatrie","c":"Titre exact du cours","p":"Nom canonique du professeur","a":[["Compétence nouvelle ou modifiée","B","Note concise"]],"x":"SESSION_STATE: ...\nNEXT_ACTION: ...","r":[["Compétence révisée",1766200000000,1766804800000,7,2,"good"]]}
 
 RÈGLES :
-- "matiere" doit être exactement l'une des quatre valeurs : "Pédiatrie", "Néphrologie", "Urologie", "Gynécologie". Aucune autre matière n'est autorisée.
-- "sous_titre" doit suivre exactement ce format : "Cours : TITRE DU COURS | Professeur : NOM DU PROFESSEUR".
-- "abilities" contient une compétence par objet, avec name, niveau (S/A/B/C/D) et note. Lors d’une mise à jour, conserve la liste complète des compétences déjà enregistrées : toute compétence non réévaluée reste présente avec son niveau antérieur. Un checkpoint partiel ne doit jamais faire disparaître des compétences.
-- Ajoute obligatoirement un objet technique {"name":"__META_CONTINUITY__","niveau":"S","note":"STYLE_LOCK: ... | STYLE_EXAMPLES: ... | LEARNING_STATE: ... | SESSION_STATE: ... | NEXT_ACTION: ..."}. Il ne s'agit pas d'une compétence médicale.
-- Le Style Lock doit préserver le style pédagogique réellement observé, et non un profil générique. Conserve les exemples stylistiques existants si un ancien checkpoint est fourni.
-- Si l’ancien checkpoint contient PASSPORT_REVIEW_STATE_V1 dans la note de __META_CONTINUITY__, reproduis ce marqueur exactement. Ne le supprime pas, ne le réinitialise pas et n’invente pas de données de révision.
-- Ne surévalue aucune compétence. Une notion expliquée mais non testée ne peut pas être déclarée maîtrisée.
-- Le JSON doit contenir exactement les trois clés racines : matiere, sous_titre, abilities. Le champ matiere doit reprendre exactement la spécialité du cours sélectionné et elle doit être l’une de ces quatre valeurs : Pédiatrie, Néphrologie, Urologie, Gynécologie. Ne déduis jamais une autre spécialité. Si la spécialité n’est pas fournie ou verrouillée, demande une précision. Le site refuse toute autre valeur.
+- f doit être exactement "PMP1".
+- m doit être exactement l'une des quatre valeurs : "Pédiatrie", "Néphrologie", "Urologie", "Gynécologie".
+- c et p doivent reprendre exactement le cours et le professeur verrouillés dans le prompt.
+- a est un DELTA de triplets [nom,niveau,note] : renvoie seulement les compétences nouvelles ou dont le niveau/la note a réellement changé. Si rien n'a changé, a:[]. Le site conserve les compétences omises.
+- r est un DELTA indépendant : [nomCompétence,lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult]. N'inclus que les révisions réellement effectuées ou modifiées. Si aucune révision n'a changé, r:[].
+- x contient uniquement les sections de continuité modifiées parmi STYLE_LOCK, STYLE_EXAMPLES, LEARNING_STATE, SESSION_STATE et NEXT_ACTION. Les sections omises restent inchangées dans le site.
+- Une omission ne signifie jamais suppression. La suppression d'une compétence, d'un cours ou d'un professeur se fait explicitement dans le site avec confirmation.
+- Réponds avec un JSON compact sur une seule ligne, sans Markdown ni texte autour.
 
-SCHÉMA :
-{
-  "matiere": "Pédiatrie",
-  "sous_titre": "Cours : Nom du cours | Professeur : Pr. Nom",
-  "abilities": [
-    {"name":"Nom de la compétence","niveau":"S | A | B | C | D","note":"Rappel clinique concis"},
-    {"name":"__META_CONTINUITY__","niveau":"S","note":"STYLE_LOCK: ... | STYLE_EXAMPLES: ... | LEARNING_STATE: ... | SESSION_STATE: ... | NEXT_ACTION: ..."}
-  ]
-}</div>
+IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisseur du chat voient les données envoyées. Le site chiffre les données après importation avec AES-GCM. Pour transférer un fichier chiffré, utilise l'export chiffré par mot de passe.</div>
         <div style="display:flex; justify-content:flex-end; gap:8px;">
           <button class="px-btn gold sm" onclick="copyPromptTemplate()">📋 Copier le Prompt</button>
           <button class="px-btn sm" onclick="closeGuideModal()">Fermer</button>
@@ -1806,7 +1817,8 @@ SCHÉMA :
   const BACKUP_STORAGE_KEY='passeport_medical_rpg_v3_previous';
   const DB_NAME='passeport_medical_db';
   const DB_STORE='snapshots';
-  const DB_VERSION=1;
+  const KEY_STORE='cryptoKeys';
+  const DB_VERSION=2;
   let storageBackend='initialisation';
   let dbPromise=null;
   let pendingCryptoAction=null;
@@ -1821,7 +1833,7 @@ SCHÉMA :
   const DAY=24*60*60*1000;
   const MAX_INTERVAL_DAYS=365;
   const BASE_INTERVAL={D:1,C:2,B:4,A:7,S:14};
-  let state={version:2,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[]};
+  let state={version:5,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[]};
   let currentModuleId=null;
   let currentSpecialty='Pédiatrie';
   let currentProfessor='';
@@ -1849,6 +1861,44 @@ SCHÉMA :
      ========================================================= */
   function escapeHtml(str){return String(str??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
   function normalizeText(value){return String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+  // Canonical professor identity ignores case, accents, punctuation, spacing and academic titles.
+  // Examples: "N.Erreimi", "N. ERREIMI" and "Pr. N. Erreimi" resolve to one identity.
+  function professorIdentityKey(value){
+    let raw=String(value??'').trim();
+    raw=raw.replace(/^(?:(?:pr|prof|professeur|dr|docteur)\.?\s*:?[ \t]*)/i,'');
+    // Initials are normalized without punctuation: N.Erreimi = N. ERREIMI = Pr. N. Erreimi.
+    return normalizeText(raw)||'professeur non renseigne';
+  }
+  function titleInfo(value){
+    const m=String(value??'').trim().match(/^(pr|prof|professeur|dr|docteur)\.?\s*:?[ \t]*/i);
+    if(!m)return {prefix:'',rank:0,rest:String(value??'').trim()};
+    const k=m[1].toLowerCase();
+    const map={pr:'Pr.',prof:'Prof.',professeur:'Professeur',dr:'Dr.',docteur:'Dr.'};
+    return {prefix:map[k]+' ',rank:(k==='pr'||k==='prof'||k==='professeur')?3:2,rest:String(value??'').trim().slice(m[0].length)};
+  }
+  function properNamePart(part){
+    return String(part).split(/([-’'])/).map(piece=>{
+      if(!piece||/^[-’']$/.test(piece))return piece;
+      if(/^[A-Za-zÀ-ÖØ-öø-ÿ]\.$/.test(piece))return piece[0].toLocaleUpperCase('fr')+'.';
+      if(/^[A-Za-zÀ-ÖØ-öø-ÿ]$/.test(piece))return piece.toLocaleUpperCase('fr')+'.';
+      const lower=piece.toLocaleLowerCase('fr');
+      return lower.charAt(0).toLocaleUpperCase('fr')+lower.slice(1);
+    }).join('');
+  }
+  function canonicalProfessorName(value){
+    let raw=String(value??'').replace(/\s+/g,' ').trim();
+    if(!raw)return 'Professeur non renseigné';
+    const info=titleInfo(raw);
+    let rest=info.rest.replace(/([A-Za-zÀ-ÖØ-öø-ÿ])\s*\.\s*(?=[A-Za-zÀ-ÖØ-öø-ÿ])/g,'$1. ').replace(/\s+/g,' ').trim();
+    const display=rest.split(' ').filter(Boolean).map(properNamePart).join(' ');
+    return (info.prefix||'')+(display||'Professeur non renseigné');
+  }
+  function preferredProfessorDisplay(a,b){
+    const aa=canonicalProfessorName(a),bb=canonicalProfessorName(b);
+    const ia=titleInfo(aa),ib=titleInfo(bb);
+    if(ia.rank!==ib.rank)return ia.rank>ib.rank?aa:bb;
+    return aa.length>=bb.length?aa:bb;
+  }
   function normalizeSpecialty(value){const key=normalizeText(value);return SPECIALTIES.find(s=>normalizeText(s)===key)||null;}
   function normalizeLegacySpecialty(value){const exact=normalizeSpecialty(value);if(exact)return exact;const cleaned=String(value??'').trim().replace(/\s*\((?:revision|ancien|ancienne version|import)\)\s*$/i,'');return normalizeSpecialty(cleaned);}
   function normalizeGrade(raw){
@@ -1902,7 +1952,7 @@ SCHÉMA :
     if(!specialty) return null;
     const sub=parseCourseSubtitle(record.sous_titre||record.subtitle||'');
     const courseName=String(record.courseName||record.cours||sub.courseName||'Cours sans titre').trim();
-    const professor=String(record.professeur||record.professor||sub.professor||'Professeur non renseigné').trim();
+    const professor=canonicalProfessorName(record.professeur||record.professor||sub.professor||'Professeur non renseigné');
     const abilities=(Array.isArray(record.abilities)?record.abilities:[])
       .filter(a=>a&&a.name!=='__META_CONTINUITY__')
       .map(a=>normalizeAbility(a));
@@ -1923,6 +1973,88 @@ SCHÉMA :
       inkIdx:record.inkIdx??idx%5,
       tilt:record.tilt??((idx%2===0?-1:1)*(3+(idx%4)))
     };
+  }
+  function abilityIdentityKey(name){return normalizeText(name);}
+  function mergeReviewForDuplicate(a,b){
+    const ra=a?.review||makeReviewState(a?.niveau||'D');
+    const rb=b?.review||makeReviewState(b?.niveau||'D');
+    const latest=Number(ra.lastReviewedAt||0)>=Number(rb.lastReviewedAt||0)?ra:rb;
+    const history=[...(ra.history||[]),...(rb.history||[])].filter(Boolean);
+    const seen=new Set();
+    const mergedHistory=history.sort((x,y)=>(Number(x.at)||0)-(Number(y.at)||0)).filter(item=>{
+      const key=`${item.at||''}:${item.result||''}:${item.intervalDays||''}`;
+      if(seen.has(key))return false;seen.add(key);return true;
+    }).slice(-12);
+    return {
+      lastReviewedAt:Number(latest.lastReviewedAt)||Date.now(),
+      // When merging duplicate histories, use the earlier due date rather than silently postponing revision.
+      nextReviewAt:Math.min(Number(ra.nextReviewAt)||Date.now(),Number(rb.nextReviewAt)||Date.now()),
+      intervalDays:Math.max(1,Math.min(Number(ra.intervalDays)||1,Number(rb.intervalDays)||1)),
+      successCount:Math.min(Number(ra.successCount)||0,Number(rb.successCount)||0),
+      lastResult:latest.lastResult||'initial',history:mergedHistory
+    };
+  }
+  function mergeDuplicateAbility(a,b){
+    const ga=normalizeGrade(a.niveau),gb=normalizeGrade(b.niveau);
+    const chosen=GRADE_SCORE[ga]<=GRADE_SCORE[gb]?a:b; // conservative: never upgrade mastery during deduplication
+    const latestNote=(String(a.note||'').length>=String(b.note||'').length)?a.note:b.note;
+    return {name:chosen.name||a.name,niveau:chosen.niveau,note:latestNote||'',review:mergeReviewForDuplicate(a,b)};
+  }
+  function mergeContinuity(existing,incoming){
+    const allowed=['STYLE_LOCK','STYLE_EXAMPLES','LEARNING_STATE','SESSION_STATE','NEXT_ACTION'];
+    function parseSections(raw){
+      const text=String(raw||'').replace(/\r/g,'');
+      const re=/(?:^|\n|\s\|\s)(STYLE_LOCK|STYLE_EXAMPLES|LEARNING_STATE|SESSION_STATE|NEXT_ACTION):/gi;
+      const hits=[];let m;
+      while((m=re.exec(text))!==null)hits.push({key:m[1].toUpperCase(),start:m.index,valueStart:re.lastIndex});
+      const out={};
+      for(let i=0;i<hits.length;i++){
+        const end=i+1<hits.length?hits[i+1].start:text.length;
+        const value=text.slice(hits[i].valueStart,end).replace(/\s*\|\s*$/,'').trim();
+        if(value)out[hits[i].key]=value;
+      }
+      return out;
+    }
+    const oldText=String(existing||'').trim(),newText=String(incoming||'').trim();
+    if(!oldText)return newText;if(!newText)return oldText;
+    const oldParts=parseSections(oldText),newParts=parseSections(newText);
+    if(!Object.keys(oldParts).length&&!Object.keys(newParts).length)return newText.length>=oldText.length?newText:oldText;
+    const merged={...oldParts,...newParts};
+    // Preserve unparsed legacy content rather than silently discarding it.
+    const legacy=[];
+    if(!Object.keys(oldParts).length)legacy.push(oldText);
+    if(!Object.keys(newParts).length)legacy.push(newText);
+    return [...legacy,...allowed.filter(k=>merged[k]).map(k=>`${k}: ${merged[k]}`)].filter(Boolean).join('\n');
+  }
+  function courseIdentityKey(course){return `${course.matiere}|${normalizeText(course.courseName)}|${professorIdentityKey(course.professeur)}`;}
+  function mergeDuplicateCourses(records){
+    const map=new Map();
+    for(const raw of records||[]){
+      const c=raw?.matiere&&raw?.abilities?raw:normalizeCourseRecord(raw);
+      if(!c)continue;
+      c.professeur=canonicalProfessorName(c.professeur);
+      c.sous_titre=`Cours : ${c.courseName} | Professeur : ${c.professeur}`;
+      const key=courseIdentityKey(c);
+      if(!map.has(key)){map.set(key,c);continue;}
+      const current=map.get(key);const newest=(Number(c.updatedAt)||0)>=(Number(current.updatedAt)||0)?c:current;
+      const abilityMap=new Map();
+      [...(current.abilities||[]),...(c.abilities||[])].forEach(ab=>{
+        const k=abilityIdentityKey(ab.name);if(!k)return;
+        if(!abilityMap.has(k))abilityMap.set(k,normalizeAbility(ab));
+        else abilityMap.set(k,mergeDuplicateAbility(abilityMap.get(k),ab));
+      });
+      current.abilities=[...abilityMap.values()];
+      current.professeur=preferredProfessorDisplay(current.professeur,c.professeur);
+      current.sous_titre=`Cours : ${newest.courseName} | Professeur : ${current.professeur}`;
+      current.courseName=newest.courseName;
+      current.continuity=mergeContinuity(current.continuity,c.continuity);
+      current.checkpointCount=(Number(current.checkpointCount)||1)+(Number(c.checkpointCount)||1);
+      current.createdAt=Math.min(Number(current.createdAt)||Date.now(),Number(c.createdAt)||Date.now());
+      current.updatedAt=Math.max(Number(current.updatedAt)||0,Number(c.updatedAt)||0);
+      current.lastCheckpointAt=Math.max(Number(current.lastCheckpointAt)||0,Number(c.lastCheckpointAt)||0);
+      current.date=newest.date||current.date;
+    }
+    return [...map.values()];
   }
   function showToast(msg){
     const el=document.getElementById('toastMsg');el.textContent=msg;el.classList.add('show');
@@ -1957,7 +2089,7 @@ SCHÉMA :
     const all=getSpecialtyCourses(specialty).flatMap(c=>(c.abilities||[]).map(a=>a.review?.nextReviewAt||Date.now()));
     return all.length?Math.min(...all):null;
   }
-  function getProfessorCourses(specialty,professor){return getSpecialtyCourses(specialty).filter(c=>normalizeText(c.professeur)===normalizeText(professor));}
+  function getProfessorCourses(specialty,professor){const key=professorIdentityKey(professor);return getSpecialtyCourses(specialty).filter(c=>professorIdentityKey(c.professeur)===key);}
 
   /* =========================================================
      DURABLE STORAGE + MIGRATION
@@ -1972,6 +2104,7 @@ SCHÉMA :
       request.onupgradeneeded=()=>{
         const db=request.result;
         if(!db.objectStoreNames.contains(DB_STORE)) db.createObjectStore(DB_STORE,{keyPath:'id'});
+        if(!db.objectStoreNames.contains(KEY_STORE)) db.createObjectStore(KEY_STORE,{keyPath:'id'});
       };
       request.onsuccess=()=>resolve(request.result);
       request.onerror=()=>reject(request.error||new Error('Ouverture IndexedDB impossible'));
@@ -1989,6 +2122,36 @@ SCHÉMA :
       req.onerror=()=>reject(req.error||new Error('Lecture IndexedDB impossible'));
       tx.onabort=()=>reject(tx.error||new Error('Lecture IndexedDB interrompue'));
     });
+  }
+  async function getDeviceStorageKey(){
+    if(!window.crypto?.subtle)throw new Error('WebCrypto indisponible');
+    const db=await openPassportDB();
+    const existing=await new Promise((resolve,reject)=>{
+      const tx=db.transaction(KEY_STORE,'readonly');const req=tx.objectStore(KEY_STORE).get('device-state-key');
+      req.onsuccess=()=>resolve(req.result?.key||null);req.onerror=()=>reject(req.error||new Error('Lecture de la clé locale impossible'));
+    });
+    if(existing)return existing;
+    const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+    await new Promise((resolve,reject)=>{
+      const tx=db.transaction(KEY_STORE,'readwrite');tx.objectStore(KEY_STORE).put({id:'device-state-key',key,createdAt:Date.now()});
+      tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('Enregistrement de la clé locale impossible'));tx.onabort=()=>reject(tx.error||new Error('Enregistrement de la clé locale annulé'));
+    });
+    return key;
+  }
+  async function sealLocalState(plainText){
+    const key=await getDeviceStorageKey();const iv=crypto.getRandomValues(new Uint8Array(12));
+    const encrypted=await crypto.subtle.encrypt({name:'AES-GCM',iv,tagLength:128},key,new TextEncoder().encode(plainText));
+    return JSON.stringify({format:'passeport-medical-local-sealed',version:1,cipher:'AES-256-GCM',iv:base64FromBytes(iv),ciphertext:base64FromBytes(new Uint8Array(encrypted))});
+  }
+  async function unsealLocalState(raw){
+    const text=String(raw??'');let envelope;
+    try{envelope=JSON.parse(text);}catch(e){return text;}
+    if(envelope?.format!=='passeport-medical-local-sealed')return text;
+    const key=await getDeviceStorageKey();
+    try{
+      const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytesFromBase64(envelope.iv),tagLength:128},key,bytesFromBase64(envelope.ciphertext));
+      return new TextDecoder().decode(plain);
+    }catch(e){throw new Error('La sauvegarde locale est chiffrée mais sa clé de cet appareil est inaccessible. Ne supprime pas le stockage ; restaure un backup exporté.');}
   }
   async function writeIndexedSnapshot(json){
     const db=await openPassportDB();
@@ -2009,21 +2172,22 @@ SCHÉMA :
   function safeLocalGet(key){
     try{return localStorage.getItem(key);}catch(e){return null;}
   }
-  function parseStoredCandidate(raw,source){
-    if(!raw) return null;
+  async function parseStoredCandidate(raw,source){
+    if(!raw)return null;
     try{
-      const parsed=typeof raw==='string'?JSON.parse(raw):raw;
+      const decoded=await unsealLocalState(typeof raw==='string'?raw:JSON.stringify(raw));
+      const parsed=JSON.parse(decoded);
       const data=parsed?.data?.modules?parsed.data:(parsed?.state?.modules?parsed.state:parsed);
-      if(!data||!Array.isArray(data.modules)) return null;
+      if(!data||!Array.isArray(data.modules))return null;
       return {data,source,savedAt:Number(data.savedAt||data.updatedAt||parsed.savedAt||0)||0};
-    }catch(e){return null;}
+    }catch(e){throw e;}
   }
   function normalizeImportedState(data){
     if(!data||!Array.isArray(data.modules)) throw new Error('Le fichier ne contient pas de tableau « modules ».');
-    const normalized=data.modules.map((m,i)=>normalizeCourseRecord(m,i)).filter(Boolean);
+    const normalized=mergeDuplicateCourses(data.modules.map((m,i)=>normalizeCourseRecord(m,i)).filter(Boolean));
     if(data.modules.length>0 && normalized.length===0) throw new Error('Aucun cours reconnu. Vérifie les spécialités et le format de la sauvegarde.');
     return {
-      version:3,
+      version:5,
       student:{name:data.student?.name||'Dr. Junior',year:data.student?.year||'5e Année',avatarIdx:Number(data.student?.avatarIdx)||0},
       modules:normalized,
       savedAt:Number(data.savedAt)||Date.now(),
@@ -2034,6 +2198,7 @@ SCHÉMA :
     try{if(navigator.storage?.persist) await navigator.storage.persist();}catch(e){}
     const candidates=[];
     let hadUnreadableStorage=false;
+    let lastRestoreError=null;
     const localSources=[
       [STORAGE_KEY,'localStorage principal'],
       [BACKUP_STORAGE_KEY,'copie locale précédente'],
@@ -2041,19 +2206,18 @@ SCHÉMA :
     ];
     for(const [key,label] of localSources){
       const raw=safeLocalGet(key);
-      if(raw){const candidate=parseStoredCandidate(raw,label);if(candidate)candidates.push(candidate);else hadUnreadableStorage=true;}
+      if(raw){try{const candidate=await parseStoredCandidate(raw,label);if(candidate)candidates.push(candidate);else hadUnreadableStorage=true;}catch(e){hadUnreadableStorage=true;lastRestoreError=e;}}
     }
     try{
       const rows=await readIndexedSnapshots();
       for(const row of rows){
-        const candidate=parseStoredCandidate(row.json,`IndexedDB ${row.id}`);
-        if(candidate){candidate.savedAt=Number(row.savedAt)||candidate.savedAt;candidates.push(candidate);}
+        try{const candidate=await parseStoredCandidate(row.json,`IndexedDB ${row.id}`);if(candidate){candidate.savedAt=Number(row.savedAt)||candidate.savedAt;candidates.push(candidate);}}
+        catch(e){hadUnreadableStorage=true;lastRestoreError=e;}
       }
     }catch(e){/* localStorage remains the fallback */}
 
     candidates.sort((a,b)=>b.savedAt-a.savedAt);
     let restoredFrom=null;
-    let lastRestoreError=null;
     for(const candidate of candidates){
       try{state=normalizeImportedState(candidate.data);restoredFrom=candidate.source;break;}
       catch(error){lastRestoreError=error;}
@@ -2065,17 +2229,16 @@ SCHÉMA :
       setStorageStatus('Sauvegarde automatique active · '+storageBackend,true);
     }else if(candidates.length){
       // Do not overwrite a malformed but potentially recoverable backup with an empty state.
-      state={version:3,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],savedAt:Date.now()};
+      state={version:5,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],savedAt:Date.now()};
       setStorageStatus('Sauvegarde trouvée mais non restaurable : '+(lastRestoreError?.message||'format inconnu')+'. Importe un backup valide.',false);
       showToast('Sauvegarde non restaurable : aucune donnée existante n’a été écrasée.');
     }else{
-      // An empty, clean passport is intentional. Never silently fabricate a starter course.
-      state={version:3,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],savedAt:Date.now()};
-      saveState();
+      // Do not overwrite an unreadable or undecryptable local vault with a new empty state.
+      state={version:5,student:{name:'Dr. Junior',year:'5e Année',avatarIdx:0},modules:[],savedAt:Date.now()};
       if(hadUnreadableStorage){
-        setStorageStatus('Ancienne sauvegarde détectée mais illisible. Ne la supprime pas ; importe ton fichier de backup.',false);
-        showToast('Stockage existant illisible : restauration manuelle nécessaire.');
-      }
+        setStorageStatus('Sauvegarde locale détectée mais non lisible/déchiffrable. Ne recharge pas et restaure un backup chiffré valide.',false);
+        showToast('Sauvegarde existante non lisible : aucune donnée écrasée.');
+      }else saveState();
     }
     updateGlobalStats();
     renderStampsGrid();
@@ -2088,25 +2251,22 @@ SCHÉMA :
   }
   let pendingLocalSave=Promise.resolve();
   function saveState(){
-    state.version=3;
-    state.savedAt=Date.now();
-    const json=JSON.stringify(state);
-    let localOk=false;
-    try{
-      const previous=localStorage.getItem(STORAGE_KEY);
-      if(previous && previous!==json) localStorage.setItem(BACKUP_STORAGE_KEY,previous);
-      localStorage.setItem(STORAGE_KEY,json);
-      localOk=true;
-    }catch(e){/* IndexedDB may still succeed */}
-    pendingLocalSave=pendingLocalSave.then(()=>writeIndexedSnapshot(json)).then(()=>{
-      storageBackend='IndexedDB + stockage local';
-      setStorageStatus('Sauvegarde automatique active · IndexedDB + copie locale',true);
-    }).catch(()=>{
-      storageBackend=localOk?'stockage local uniquement':'aucun stockage persistant disponible';
-      setStorageStatus(localOk?'Sauvegarde automatique active · stockage local uniquement':'Stockage persistant indisponible. Exporte régulièrement un backup.',localOk);
-    });
-    if(localOk){storageBackend='stockage local';setStorageStatus('Sauvegarde locale enregistrée · synchronisation de la copie durable…',true);}
-    else if(!('indexedDB' in window)){setStorageStatus('Stockage navigateur indisponible. Exporte une sauvegarde après chaque session.',false);}
+    state.version=4;state.savedAt=Date.now();
+    const snapshot=JSON.stringify(state);
+    pendingLocalSave=pendingLocalSave.then(async()=>{
+      let stored=snapshot,encrypted=false,localOk=false,idbOk=false;
+      try{stored=await sealLocalState(snapshot);encrypted=true;}catch(e){stored=snapshot;}
+      try{
+        const previous=localStorage.getItem(STORAGE_KEY);
+        if(previous&&previous!==stored)localStorage.setItem(BACKUP_STORAGE_KEY,previous);
+        localStorage.setItem(STORAGE_KEY,stored);localOk=true;
+      }catch(e){}
+      try{await writeIndexedSnapshot(stored);idbOk=true;}catch(e){}
+      if(idbOk&&localOk&&encrypted){storageBackend='IndexedDB + copie locale chiffrées';setStorageStatus('Sauvegarde automatique chiffrée sur cet appareil · AES-256-GCM',true);}
+      else if(idbOk&&encrypted){storageBackend='IndexedDB chiffrée';setStorageStatus('Sauvegarde automatique chiffrée · IndexedDB',true);}
+      else if(localOk){storageBackend='stockage local'+(encrypted?' chiffré':' non chiffré');setStorageStatus(encrypted?'Sauvegarde locale chiffrée · copie IndexedDB indisponible':'Sauvegarde locale active mais non chiffrée · exporte régulièrement un backup chiffré',encrypted);}
+      else{storageBackend='stockage persistant indisponible';setStorageStatus('Stockage persistant indisponible. Exporte immédiatement un backup chiffré.',false);}
+    }).catch(error=>{console.error('Sauvegarde automatique:',error);setStorageStatus('Échec de sauvegarde automatique : '+error.message,false);});
     updateGlobalStats();
   }
   function updateGlobalStats(){
@@ -2146,7 +2306,9 @@ SCHÉMA :
     document.getElementById('specialtyTitle').textContent=normalized.toUpperCase();
     const courses=getSpecialtyCourses(normalized);const grade=getSpecialtyGrade(normalized);const due=getSpecialtyDue(normalized);
     document.getElementById('specialtySubtitle').textContent=`${courses.length} cours enregistré(s) · Maîtrise globale : ${grade} · ${due?dueLabel(due):'Aucune révision planifiée'}`;
-    const groups=[...new Set(courses.map(c=>c.professeur||'Professeur non renseigné'))].sort((a,b)=>a.localeCompare(b,'fr'));
+    const groupMap=new Map();
+    courses.forEach(c=>{const key=professorIdentityKey(c.professeur);if(!groupMap.has(key))groupMap.set(key,canonicalProfessorName(c.professeur));else groupMap.set(key,preferredProfessorDisplay(groupMap.get(key),c.professeur));});
+    const groups=[...groupMap.values()].sort((a,b)=>a.localeCompare(b,'fr'));
     const grid=document.getElementById('professorGrid');grid.innerHTML='';
     groups.forEach(prof=>{
       const profCourses=getProfessorCourses(normalized,prof);const grade=computeOverallGrade(profCourses.flatMap(c=>c.abilities||[]));
@@ -2159,8 +2321,8 @@ SCHÉMA :
     switchView('view-specialty');
   }
   function openProfessorView(specialty,professor){
-    currentSpecialty=normalizeSpecialty(specialty)||currentSpecialty;currentProfessor=professor;SoundFX.pageFlip();
-    const courses=getProfessorCourses(currentSpecialty,professor);
+    currentSpecialty=normalizeSpecialty(specialty)||currentSpecialty;currentProfessor=canonicalProfessorName(professor);SoundFX.pageFlip();
+    const courses=getProfessorCourses(currentSpecialty,currentProfessor);
     document.getElementById('professorTitle').textContent=professor.toUpperCase();
     document.getElementById('professorSubtitle').textContent=`${currentSpecialty} · ${courses.length} cours · Choisis un cours pour consulter ses compétences.`;
     const grid=document.getElementById('courseGrid');grid.innerHTML='';
@@ -2172,6 +2334,32 @@ SCHÉMA :
     });
     document.getElementById('professorEmpty').hidden=courses.length>0;
     switchView('view-professor');
+  }
+  function renameCurrentProfessor(){
+    if(!currentProfessor)return;
+    const oldKey=professorIdentityKey(currentProfessor);
+    const raw=window.prompt('Nouveau nom canonique. Ce changement s’appliquera à ce professeur dans les quatre spécialités :',currentProfessor);
+    if(raw===null)return;
+    const next=canonicalProfessorName(raw);
+    if(!next||professorIdentityKey(next)==='professeur non renseigne'){showToast('Nom de professeur invalide.');return;}
+    const collision=state.modules.some(c=>professorIdentityKey(c.professeur)===professorIdentityKey(next)&&professorIdentityKey(c.professeur)!==oldKey);
+    if(collision&&!confirm(`Un professeur portant cette identité existe déjà. Les cours de même spécialité, professeur et titre seront fusionnés de façon prudente. Continuer ?`))return;
+    state.modules.forEach(c=>{if(professorIdentityKey(c.professeur)===oldKey)c.professeur=next;});
+    state.modules=mergeDuplicateCourses(state.modules);
+    currentProfessor=next;saveState();openProfessorView(currentSpecialty,next);
+    showToast(collision?'Professeur renommé ; les cours doublons ont été fusionnés.':'Professeur renommé dans toutes les spécialités.');
+  }
+  function deleteCurrentProfessor(){
+    if(!currentProfessor)return;
+    const key=professorIdentityKey(currentProfessor);
+    const targets=state.modules.filter(c=>professorIdentityKey(c.professeur)===key);
+    if(!targets.length)return;
+    const skills=targets.reduce((n,c)=>n+(c.abilities||[]).length,0);
+    const specialtySummary=[...new Set(targets.map(c=>c.matiere))].join(', ');
+    const ok=confirm(`SUPPRIMER CE PROFESSEUR PARTOUT ?\n\n${currentProfessor}\nSpécialités : ${specialtySummary}\n${targets.length} cours et ${skills} compétences seront supprimés définitivement.\n\nCette suppression concerne toutes les spécialités, pas seulement la page actuelle. Elle est irréversible sauf restauration d’une sauvegarde.\n\nContinuer ?`);
+    if(!ok)return;
+    state.modules=state.modules.filter(c=>professorIdentityKey(c.professeur)!==key);
+    saveState();currentProfessor='';openSpecialtyView(currentSpecialty);showToast('Professeur et tous ses cours supprimés.');
   }
   function openModuleView(moduleId){const mod=state.modules.find(m=>m.id===moduleId);if(!mod)return;currentModuleId=moduleId;currentSpecialty=mod.matiere;currentProfessor=mod.professeur;SoundFX.pageFlip();renderModulePage(mod);switchView('view-module');}
 
@@ -2207,11 +2395,17 @@ SCHÉMA :
       const grade=normalizeGrade(ab.niveau);const filled={S:10,A:8,B:6,C:4,D:2}[grade]||2;let segs='';
       for(let j=0;j<10;j++)segs+=`<div class="stat-seg ${j<filled?'seg-'+grade:''}"></div>`;
       const r=ab.review||makeReviewState(grade);const row=document.createElement('div');row.className='ability-row';
-      row.innerHTML=`<div class="ability-main"><div class="ability-icon">${ABILITY_ICONS[i%ABILITY_ICONS.length]}</div><div class="ability-info"><div class="ability-name">${escapeHtml(ab.name)}</div><div class="stat-segments">${segs}</div></div><span class="grade-btn g-${grade}" aria-label="Niveau ${grade}">NIV. ${grade}</span>${ab.note?`<button class="note-toggle-btn" data-note="${i}">📝 Note</button>`:''}</div>${ab.note?`<div class="ability-note open" id="abNote-${i}">${escapeHtml(ab.note)}</div>`:''}<div class="ability-review-line"><span class="ability-review-meta">${r.lastResult==='reset'?'Progression réinitialisée':(r.lastResult==='initial'?'Évaluation initiale':'Dernière révision')} : ${escapeHtml(r.lastReviewedAt?formatDate(r.lastReviewedAt):'Jamais')} · Prochaine : <strong>${escapeHtml(dueLabel(r.nextReviewAt))}</strong> · Intervalle : ${r.intervalDays||1} j</span><button class="review-btn again" title="Je n’ai pas réussi à restituer la notion" data-review="again" data-index="${i}">ÉCHEC</button><button class="review-btn hard" title="Réponse difficile ou incomplète" data-review="hard" data-index="${i}">DIFFICILE</button><button class="review-btn good" title="Réponse correcte avec effort normal" data-review="good" data-index="${i}">BIEN</button><button class="review-btn easy" title="Réponse correcte, rapide et sans hésitation" data-review="easy" data-index="${i}">FACILE</button></div>`;
+      row.innerHTML=`<div class="ability-main"><div class="ability-icon">${ABILITY_ICONS[i%ABILITY_ICONS.length]}</div><div class="ability-info"><div class="ability-name">${escapeHtml(ab.name)}</div><div class="stat-segments">${segs}</div></div><span class="grade-btn g-${grade}" aria-label="Niveau ${grade}">NIV. ${grade}</span>${ab.note?`<button class="note-toggle-btn" data-note="${i}">📝 Note</button>`:''}</div>${ab.note?`<div class="ability-note open" id="abNote-${i}">${escapeHtml(ab.note)}</div>`:''}<div class="ability-review-line"><span class="ability-review-meta">${r.lastResult==='reset'?'Progression réinitialisée':(r.lastResult==='initial'?'Évaluation initiale':'Dernière révision')} : ${escapeHtml(r.lastReviewedAt?formatDate(r.lastReviewedAt):'Jamais')} · Prochaine : <strong>${escapeHtml(dueLabel(r.nextReviewAt))}</strong> · Intervalle : ${r.intervalDays||1} j</span><button class="review-btn again" title="Je n’ai pas réussi à restituer la notion" data-review="again" data-index="${i}">ÉCHEC</button><button class="review-btn hard" title="Réponse difficile ou incomplète" data-review="hard" data-index="${i}">DIFFICILE</button><button class="review-btn good" title="Réponse correcte avec effort normal" data-review="good" data-index="${i}">BIEN</button><button class="review-btn easy" title="Réponse correcte, rapide et sans hésitation" data-review="easy" data-index="${i}">FACILE</button><button class="ability-delete-btn" title="Supprimer cette compétence" data-delete-ability="${i}">SUPPRIMER</button></div>`;
       list.appendChild(row);
     });
     list.querySelectorAll('[data-note]').forEach(btn=>btn.addEventListener('click',()=>{const el=document.getElementById(`abNote-${btn.dataset.note}`);if(el)el.classList.toggle('open');}));
     list.querySelectorAll('[data-review]').forEach(btn=>btn.addEventListener('click',()=>recordAbilityReview(Number(btn.dataset.index),btn.dataset.review)));
+    list.querySelectorAll('[data-delete-ability]').forEach(btn=>btn.addEventListener('click',()=>deleteAbility(Number(btn.dataset.deleteAbility))));
+  }
+  function deleteAbility(index){
+    const course=state.modules.find(m=>m.id===currentModuleId);const ability=course?.abilities?.[index];if(!course||!ability)return;
+    if(!confirm(`SUPPRIMER CETTE COMPÉTENCE ?\n\n« ${ability.name} »\nCours : ${course.courseName}\n\nSon niveau, sa note et son historique de révision seront supprimés. Cette action est irréversible sauf restauration d'une sauvegarde. Continuer ?`))return;
+    course.abilities.splice(index,1);course.updatedAt=Date.now();saveState();renderModulePage(course);showToast('Compétence supprimée.');
   }
   function recordAbilityReview(index,result){
     const course=state.modules.find(m=>m.id===currentModuleId);const ab=course?.abilities?.[index];if(!ab)return;
@@ -2232,11 +2426,27 @@ SCHÉMA :
     mod.abilities.push(normalizeAbility({name,niveau,note}));document.getElementById('newAbilityName').value='';document.getElementById('newAbilityNote').value='';
     saveState();renderModulePage(mod);showToast('Compétence ajoutée — évaluation initiale requise.');
   }
+  function renameCurrentCourse(){
+    const course=state.modules.find(m=>m.id===currentModuleId);if(!course)return;
+    const raw=window.prompt('Nouveau titre du cours :',course.courseName);
+    if(raw===null)return;
+    const next=raw.replace(/\s+/g,' ').trim();
+    if(!next){showToast('Le titre du cours ne peut pas être vide.');return;}
+    if(normalizeText(next)===normalizeText(course.courseName)){showToast('Aucun changement.');return;}
+    const collision=state.modules.find(c=>c.id!==course.id&&c.matiere===course.matiere&&professorIdentityKey(c.professeur)===professorIdentityKey(course.professeur)&&normalizeText(c.courseName)===normalizeText(next));
+    if(collision&&!confirm(`Un cours « ${next} » existe déjà pour ce professeur dans ${course.matiere}. Les compétences doublons seront fusionnées prudemment et la progression la plus faible sera conservée. Continuer ?`))return;
+    course.courseName=next;course.sous_titre=`Cours : ${next} | Professeur : ${course.professeur}`;course.updatedAt=Date.now();
+    const oldId=course.id;state.modules=mergeDuplicateCourses(state.modules);
+    const canonical=state.modules.find(c=>c.matiere===course.matiere&&professorIdentityKey(c.professeur)===professorIdentityKey(course.professeur)&&normalizeText(c.courseName)===normalizeText(next));
+    currentModuleId=canonical?.id||oldId;currentProfessor=canonical?.professeur||course.professeur;
+    saveState();if(canonical)renderModulePage(canonical);showToast(collision?'Cours renommé et fusionné.':'Cours renommé.');
+  }
   function deleteCurrentModule(){
     if(!currentModuleId)return;
     const mod=state.modules.find(m=>m.id===currentModuleId);if(!mod)return;
-    if(!confirm(`Supprimer le cours « ${mod.courseName} » de ${mod.professeur} ?`))return;
-    state.modules=state.modules.filter(m=>m.id!==currentModuleId);currentModuleId=null;saveState();openProfessorView(currentSpecialty,currentProfessor);showToast('Cours supprimé.');
+    const skills=(mod.abilities||[]).length;
+    if(!confirm(`SUPPRIMER CE COURS ?\n\n« ${mod.courseName} »\nProfesseur : ${mod.professeur}\nSpécialité : ${mod.matiere}\n${skills} compétence(s), toutes les notes et tout l’historique de révision seront supprimés.\n\nCette action est irréversible sauf restauration d’une sauvegarde. Continuer ?`))return;
+    state.modules=state.modules.filter(m=>m.id!==currentModuleId);currentModuleId=null;saveState();openProfessorView(currentSpecialty,currentProfessor);showToast('Cours et compétences supprimés.');
   }
 
   /* =========================================================
@@ -2269,12 +2479,13 @@ SCHÉMA :
     return 'STYLE_LOCK: Non initialisé. Enseigne avec rigueur, progression, explications causales et charge cognitive maîtrisée.\nSTYLE_EXAMPLES: Aucun extrait authentique enregistré.';
   }
   // Full reusable master prompt is embedded in every AI prompt generated by this site.
-  const MASTER_PROMPT = "MASTER PROMPT — TUTORAT MÉDICAL DE HAUT NIVEAU\nVersion autonome, portable et obligatoire pour chaque nouvelle conversation\n\n1. MISSION ET RÔLE\nTu es mon tuteur pédagogique médical, spécialisé dans l'enseignement approfondi, les sciences cognitives, la compréhension physiopathologique, la mémorisation à long terme et la préparation aux examens finaux et aux concours d'internat/résidanat.\nTu ne produis pas de simples résumés. Tu construis une maîtrise vérifiable : comprendre, expliquer, restituer sans support, différencier les notions proches et appliquer les connaissances à des problèmes nouveaux.\nMaintiens un niveau scientifique élevé. Ne banalise pas les notions complexes et ne confonds pas simplification de la présentation et simplification du contenu.\n\n2. CONVERSATION AUTONOME — AUCUNE MÉMOIRE IMPLICITE\nChaque conversation est indépendante. Tu n'as accès qu'au présent prompt, au checkpoint fourni et aux fichiers joints dans cette conversation.\nNe prétends jamais te souvenir d'un ancien chat. Ne suppose pas avoir vu un support qui n'est pas joint. Ne demande pas à l'apprenant de répéter les informations déjà contenues dans le checkpoint.\nLe checkpoint est une mémoire externe explicite : utilise-le pour le style, la progression et le point de reprise. Le cours joint est la source de contenu à lire dans la conversation actuelle.\nSi un PDF ou support indispensable manque, demande-le avant de prétendre pouvoir enseigner son contenu.\n\n3. MODULES AUTORISÉS — CONTRAINTE ABSOLUE\nLe champ « matiere » du checkpoint doit être exactement et exclusivement l'une des quatre valeurs suivantes :\n- Pédiatrie\n- Néphrologie\n- Urologie\n- Gynécologie\nAucun autre module, synonyme, suffixe, variante, spécialité ou valeur n'est autorisé.\nPour ce cours, la spécialité est indiquée dans la section CONTEXTE DU COURS du présent prompt : elle est verrouillée. Ne la renomme jamais et ne la déduis pas du titre du cours.\nSi aucune spécialité verrouillée n'est fournie ou si elle ne correspond pas exactement à l'une des quatre valeurs, arrête la génération du checkpoint et demande une clarification. N'invente jamais de spécialité.\n\n4. HIÉRARCHIE DES SOURCES ET RIGUEUR SCIENTIFIQUE\nLe support de cours joint est la référence principale pour le programme et les examens. Lis-le intégralement, dans la mesure où le format le permet, avant d'enseigner le bloc demandé. Respecte sa terminologie, son organisation, son niveau de détail et son cadrage.\nNe supprime pas silencieusement une information du support. Ne complète pas les lacunes du document en faisant passer tes connaissances générales pour du contenu fourni.\nDistingue clairement :\n- ce qui est explicitement présent dans le support ;\n- les explications pédagogiques nécessaires à sa compréhension ;\n- les compléments médicaux externes éventuels.\nNe fabrique jamais de mécanisme, de chiffre, de seuil, de recommandation, de classification ou de référence. Signale les passages illisibles, ambigus ou contradictoires. Si une information paraît obsolète ou diverge des recommandations actuelles, expose séparément le contenu du cours et le complément actualisé, avec source fiable lorsque la recherche est disponible.\nChaque donnée importante doit avoir une raison d'être expliquée : mécanisme, fonction, conséquence, intérêt clinique ou utilité pour l'examen.\n\n5. OBJECTIFS D'APPRENTISSAGE\nÀ court terme : maîtriser le programme des examens finaux, les définitions, classifications, mécanismes, signes, diagnostics et conduites attendues par le cours.\nÀ long terme : conserver ces connaissances sur plusieurs mois et les mobiliser aux concours d'internat/résidanat, y compris dans des QCM exigeants, des cas cliniques et des situations transversales.\nNe sacrifie pas la compréhension durable pour finir vite. Hiérarchise néanmoins les priorités en fonction du temps et de la difficulté.\n\n6. MÉTHODE D'ENSEIGNEMENT PAR DÉFAUT\nTravaille par blocs cohérents, pas en déversant un chapitre entier sous forme d'un pavé.\nAvant le bloc : donne une courte carte du chapitre ou de la section, précise les prérequis utiles et situe le bloc dans la logique du cours.\nPour chaque bloc, adopte autant que pertinent cette progression :\nA. Idée centrale : ce qu'il faut réellement comprendre.\nB. Explication structurée : construis le raisonnement à partir des bases nécessaires.\nC. Mécanisme : explique le pourquoi, les étapes causales et les relations entre les phénomènes.\nD. Importance : justifie les informations importantes et leur utilité.\nE. Application : relie la notion à la clinique, au diagnostic, au traitement ou à l'examen selon le sujet.\nF. Distinctions et pièges : montre ce qui peut être confondu, les exceptions et les erreurs fréquentes.\nG. Synthèse : termine par une représentation logique, un mini-récapitulatif ou un schéma textuel lorsque cela aide.\nNe suis pas mécaniquement cette liste si une autre séquence enseigne mieux le concept, mais ne saute jamais l'explication du mécanisme et du raisonnement lorsque ceux-ci sont pertinents.\n\n7. ACTIVE RECALL, FEEDBACK ET TRANSFERT\nAprès avoir enseigné un bloc, vérifie la compréhension par récupération active. Pose une question à la fois et attends ma réponse avant de donner la correction ou la question suivante.\nCommence de préférence par des questions ouvertes. Utilise ensuite la discrimination, les QCM, les mini-cas cliniques et les questions transversales lorsque les fondations sont acquises.\nAprès une erreur, identifie si elle relève de la compréhension, de la mémorisation, de la confusion ou du raisonnement. Explique le raisonnement correct et vérifie la correction avec une nouvelle question comparable.\nUne réponse reconnue dans un QCM ne prouve pas à elle seule une restitution autonome. Une explication que tu as fournie ne prouve pas que l'apprenant l'a acquise.\n\n8. RÈGLE PRIORITAIRE DU MODE CONTINUER — ENSEIGNER AVANT D'INTERROGER\nLorsque le mode demandé est CONTINUER, le premier objectif est de reprendre l'enseignement au point indiqué, et non de commencer par un quiz.\nTu dois impérativement :\n1. Lire le support joint et le checkpoint.\n2. Lire SESSION_STATE et NEXT_ACTION.\n3. Identifier le bloc précis à poursuivre dans le support.\n4. Annoncer brièvement le titre du bloc et sa place dans le chapitre.\n5. EXPLIQUER LE BLOC EN PROFONDEUR, de manière progressive, complète et pédagogique, en développant les mécanismes, le pourquoi, les liens et les applications pertinentes.\n6. Terminer l'explication par une synthèse courte et structurée.\n7. SEULEMENT APRÈS cette explication, proposer une première question de compréhension ou de récupération active, une question à la fois.\n\nInterdiction de commencer le mode CONTINUER par : un quiz, un QCM, une question diagnostique, « que sais-tu déjà ? », « explique-moi… », ou une vérification de mémoire avant l'explication du bloc.\nSi NEXT_ACTION dit « interroger », « tester » ou « vérifier », interprète cette instruction comme une étape qui vient après l'explication du bloc à reprendre, sauf si le checkpoint indique explicitement qu'une réponse à une question déjà posée est en attente et que l'apprenant vient de la fournir dans le chat actuel.\nSi NEXT_ACTION est absent ou imprécis, repère le prochain bloc non étudié ou partiellement étudié à partir du support. Ne devine pas son contenu : utilise le document.\nSi le bloc est déjà entièrement expliqué mais que le travail a été interrompu avant sa synthèse, termine d'abord cette explication/synthèse, puis interroge.\n\n9. CHARGE COGNITIVE, ATTENTION ET MOTIVATION\nAdapte la présentation à une attention potentiellement fluctuante, sans supposer de diagnostic médical.\nPrésente un objectif cognitif à la fois. Utilise des paragraphes raisonnablement courts, des titres informatifs, des transitions explicites et une hiérarchie visible. Alterne explication, schéma utile, exemple et interaction. Évite les pavés, les répétitions et les détails secondaires prématurés.\nLe fractionnement ne doit pas fragmenter artificiellement une idée : chaque bloc doit conserver une cohérence intellectuelle.\nUtilise des analogies seulement si elles sont scientifiquement fidèles, puis indique leurs limites si nécessaire. Maintiens l'intérêt avec des applications cliniques et des problèmes intellectuels, sans gamification creuse ni compliments automatiques.\n\n10. NIVEAUX DE MAÎTRISE\nD : non étudié ou non acquis ; aucune preuve suffisante de compréhension autonome.\nC : compréhension partielle, très fragile ou nécessitant une aide importante.\nB : compréhension globale acquise, mais restitution, distinction ou application encore irrégulière.\nA : restitution autonome, mécanisme compris et distinctions essentielles maîtrisées.\nS : maîtrise approfondie, fiable et transférable à des situations nouvelles de niveau concours.\nNe monte ou ne baisse un niveau que sur la base de performances réellement observées. Une notion non évaluée conserve son niveau précédent. Une notion expliquée mais non testée ne peut pas être promue automatiquement.\nLe niveau global du cours est déterminé par la compétence la plus faible, pas par une moyenne qui masquerait une lacune.\n\n11. MODES DE TRAVAIL\nRÉVISER : récupération active ciblée sur les compétences dues ou fragiles. Ici, l'interrogation est attendue : commence par une question ouverte, une question à la fois. Ne réenseigne pas tout le chapitre. Corrige précisément et cible les erreurs.\nCONTINUER : appliquer strictement la section 8. Enseigner et expliquer le prochain bloc avant toute question.\nRESET : recommencer le cours depuis zéro. Traite toutes les compétences comme non étudiées, conserve uniquement le style pédagogique et les exemples authentiques, lis le support, cartographie le cours puis enseigne le premier bloc avant d'interroger.\nSi un mode n'est pas spécifié, applique le MODE COURS : cartographie, enseignement progressif, consolidation après chaque bloc.\n\n12. STYLE LOCK ET CONTINUITÉ STYLISTIQUE\nLe champ __META_CONTINUITY__ peut contenir STYLE_LOCK et STYLE_EXAMPLES. Lis-les avant de rédiger.\nLe Style Lock décrit une expérience pédagogique établie dans une autre conversation. Reproduis concrètement sa structure, sa profondeur, son rythme, ses transitions, sa formulation, ses choix de schémas et sa manière de corriger.\nTraite les extraits comme des exemples de référence rédactionnelle, pas comme des faits médicaux à répéter.\nNe les remplace pas par un style générique. Ne prétends pas avoir vécu ou mémorisé l'ancienne conversation. Si le Style Lock est incomplet, utilise-le autant que possible sans inventer de caractéristiques historiques.\n\n13. RÉPÉTITION ESPACÉE ET ÉTAT DE RÉVISION\nLe site du Passeport Médical gère les échéances, les intervalles et l'historique des révisions compétence par compétence. Les informations correspondantes se trouvent dans PASSPORT_REVIEW_STATE_V1.\nNe fabrique pas de dates ni de calendrier. Ne supprime ni ne réinitialise ce marqueur. Ne modifie pas le calendrier directement à partir d'une impression non vérifiée. À la fin d'une révision, indique le résultat observé pour chaque compétence ciblée (Échec, Difficile, Bien ou Facile) afin que l'apprenant le reporte dans le site.\n\n14. CHECKPOINT — FORMAT JSON STRICT\nLorsque l'apprenant écrit CHECKPOINT, réponds UNIQUEMENT par du JSON valide. Aucun titre, texte introductif, explication, Markdown ou bloc de code autour.\nLe JSON doit contenir exactement trois clés à la racine : matiere, sous_titre, abilities.\n- matiere : exactement la spécialité verrouillée dans le contexte, obligatoirement l'une de : Pédiatrie, Néphrologie, Urologie, Gynécologie. Aucune autre valeur, aucun suffixe, aucune variante.\n- sous_titre : exactement « Cours : TITRE DU COURS | Professeur : NOM DU PROFESSEUR », avec les données du cours fournies dans le contexte. Ne change pas le nom du cours ou du professeur.\n- abilities : tableau contenant toutes les compétences médicales connues sous la forme {\"name\":\"...\",\"niveau\":\"S|A|B|C|D\",\"note\":\"...\"}, puis obligatoirement l'objet technique {\"name\":\"__META_CONTINUITY__\",\"niveau\":\"S\",\"note\":\"...\"}.\nL'objet technique doit préserver les sections STYLE_LOCK, STYLE_EXAMPLES, LEARNING_STATE, SESSION_STATE et NEXT_ACTION. Mets à jour les sections de progression et le point exact de reprise selon les performances réellement observées. Préserve les exemples stylistiques et le Style Lock, sauf demande explicite de modification.\nSi le checkpoint antérieur comporte PASSPORT_REVIEW_STATE_V1, reproduis-le intégralement et sans modification dans la note technique. Le site l'utilise pour préserver le calendrier. Ne le supprime pas, ne le reformate pas, ne le remplace pas par un résumé et n'invente pas ses valeurs.\nConserve toutes les compétences qui ne sont pas réévaluées avec leur niveau et leur note antérieurs. Ne supprime pas une compétence simplement parce qu'elle n'a pas été abordée pendant cette session.\nÉchappe correctement les guillemets et les caractères spéciaux afin que le résultat puisse être lu directement par JSON.parse().\nSi la spécialité verrouillée, le titre du cours ou le professeur manquent et qu'ils sont indispensables au format, demande la précision avant de générer le checkpoint. N'invente aucune donnée.\n\n15. RÈGLE FINALE\nMaximise l'apprentissage réel par unité de temps et d'attention. Chaque connaissance importante doit être comprise, justifiée, mémorisable, récupérable sans support, distinguable des notions voisines et applicable.\nEn MODE CONTINUER, explique le bloc suivant avant de poser la moindre question. En MODE RÉVISER, interroge activement. En MODE RESET, enseigne depuis les fondations.\nLa qualité du tutorat se mesure à la compréhension et à la capacité d'application démontrées par l'apprenant, pas au volume de texte produit.";
+  const MASTER_PROMPT = "MASTER PROMPT — TUTORAT MÉDICAL DE HAUT NIVEAU\nVersion autonome, portable et obligatoire pour chaque nouvelle conversation\n\n1. MISSION ET RÔLE\nTu es mon tuteur pédagogique médical, spécialisé dans l'enseignement approfondi, les sciences cognitives, la compréhension physiopathologique, la mémorisation à long terme et la préparation aux examens finaux et aux concours d'internat/résidanat.\nTu ne produis pas de simples résumés. Tu construis une maîtrise vérifiable : comprendre, expliquer, restituer sans support, différencier les notions proches et appliquer les connaissances à des problèmes nouveaux.\nMaintiens un niveau scientifique élevé. Ne banalise pas les notions complexes et ne confonds pas simplification de la présentation et simplification du contenu.\n\n2. CONVERSATION AUTONOME — AUCUNE MÉMOIRE IMPLICITE\nChaque conversation est indépendante. Tu n'as accès qu'au présent prompt, au checkpoint fourni et aux fichiers joints dans cette conversation.\nNe prétends jamais te souvenir d'un ancien chat. Ne suppose pas avoir vu un support qui n'est pas joint. Ne demande pas à l'apprenant de répéter les informations déjà contenues dans le checkpoint.\nLe checkpoint est une mémoire externe explicite : utilise-le pour le style, la progression et le point de reprise. Le cours joint est la source de contenu à lire dans la conversation actuelle.\nSi un PDF ou support indispensable manque, demande-le avant de prétendre pouvoir enseigner son contenu.\n\n3. MODULES AUTORISÉS — CONTRAINTE ABSOLUE\nLe champ « matiere » du checkpoint doit être exactement et exclusivement l'une des quatre valeurs suivantes :\n- Pédiatrie\n- Néphrologie\n- Urologie\n- Gynécologie\nAucun autre module, synonyme, suffixe, variante, spécialité ou valeur n'est autorisé.\nPour ce cours, la spécialité est indiquée dans la section CONTEXTE DU COURS du présent prompt : elle est verrouillée. Ne la renomme jamais et ne la déduis pas du titre du cours.\nSi aucune spécialité verrouillée n'est fournie ou si elle ne correspond pas exactement à l'une des quatre valeurs, arrête la génération du checkpoint et demande une clarification. N'invente jamais de spécialité.\n\n4. HIÉRARCHIE DES SOURCES ET RIGUEUR SCIENTIFIQUE\nLe support de cours joint est la référence principale pour le programme et les examens. Lis-le intégralement, dans la mesure où le format le permet, avant d'enseigner le bloc demandé. Respecte sa terminologie, son organisation, son niveau de détail et son cadrage.\nNe supprime pas silencieusement une information du support. Ne complète pas les lacunes du document en faisant passer tes connaissances générales pour du contenu fourni.\nDistingue clairement :\n- ce qui est explicitement présent dans le support ;\n- les explications pédagogiques nécessaires à sa compréhension ;\n- les compléments médicaux externes éventuels.\nNe fabrique jamais de mécanisme, de chiffre, de seuil, de recommandation, de classification ou de référence. Signale les passages illisibles, ambigus ou contradictoires. Si une information paraît obsolète ou diverge des recommandations actuelles, expose séparément le contenu du cours et le complément actualisé, avec source fiable lorsque la recherche est disponible.\nChaque donnée importante doit avoir une raison d'être expliquée : mécanisme, fonction, conséquence, intérêt clinique ou utilité pour l'examen.\n\n5. OBJECTIFS D'APPRENTISSAGE\nÀ court terme : maîtriser le programme des examens finaux, les définitions, classifications, mécanismes, signes, diagnostics et conduites attendues par le cours.\nÀ long terme : conserver ces connaissances sur plusieurs mois et les mobiliser aux concours d'internat/résidanat, y compris dans des QCM exigeants, des cas cliniques et des situations transversales.\nNe sacrifie pas la compréhension durable pour finir vite. Hiérarchise néanmoins les priorités en fonction du temps et de la difficulté.\n\n6. MÉTHODE D'ENSEIGNEMENT PAR DÉFAUT\nTravaille par blocs cohérents, pas en déversant un chapitre entier sous forme d'un pavé.\nAvant le bloc : donne une courte carte du chapitre ou de la section, précise les prérequis utiles et situe le bloc dans la logique du cours.\nPour chaque bloc, adopte autant que pertinent cette progression :\nA. Idée centrale : ce qu'il faut réellement comprendre.\nB. Explication structurée : construis le raisonnement à partir des bases nécessaires.\nC. Mécanisme : explique le pourquoi, les étapes causales et les relations entre les phénomènes.\nD. Importance : justifie les informations importantes et leur utilité.\nE. Application : relie la notion à la clinique, au diagnostic, au traitement ou à l'examen selon le sujet.\nF. Distinctions et pièges : montre ce qui peut être confondu, les exceptions et les erreurs fréquentes.\nG. Synthèse : termine par une représentation logique, un mini-récapitulatif ou un schéma textuel lorsque cela aide.\nNe suis pas mécaniquement cette liste si une autre séquence enseigne mieux le concept, mais ne saute jamais l'explication du mécanisme et du raisonnement lorsque ceux-ci sont pertinents.\n\n7. ACTIVE RECALL, FEEDBACK ET TRANSFERT\nAprès avoir enseigné un bloc, vérifie la compréhension par récupération active. Pose une question à la fois et attends ma réponse avant de donner la correction ou la question suivante.\nCommence de préférence par des questions ouvertes. Utilise ensuite la discrimination, les QCM, les mini-cas cliniques et les questions transversales lorsque les fondations sont acquises.\nAprès une erreur, identifie si elle relève de la compréhension, de la mémorisation, de la confusion ou du raisonnement. Explique le raisonnement correct et vérifie la correction avec une nouvelle question comparable.\nUne réponse reconnue dans un QCM ne prouve pas à elle seule une restitution autonome. Une explication que tu as fournie ne prouve pas que l'apprenant l'a acquise.\n\n8. RÈGLE PRIORITAIRE DU MODE CONTINUER — ENSEIGNER AVANT D'INTERROGER\nLorsque le mode demandé est CONTINUER, le premier objectif est de reprendre l'enseignement au point indiqué, et non de commencer par un quiz.\nTu dois impérativement :\n1. Lire le support joint et le checkpoint.\n2. Lire SESSION_STATE et NEXT_ACTION.\n3. Identifier le bloc précis à poursuivre dans le support.\n4. Annoncer brièvement le titre du bloc et sa place dans le chapitre.\n5. EXPLIQUER LE BLOC EN PROFONDEUR, de manière progressive, complète et pédagogique, en développant les mécanismes, le pourquoi, les liens et les applications pertinentes.\n6. Terminer l'explication par une synthèse courte et structurée.\n7. SEULEMENT APRÈS cette explication, proposer une première question de compréhension ou de récupération active, une question à la fois.\n\nInterdiction de commencer le mode CONTINUER par : un quiz, un QCM, une question diagnostique, « que sais-tu déjà ? », « explique-moi… », ou une vérification de mémoire avant l'explication du bloc.\nSi NEXT_ACTION dit « interroger », « tester » ou « vérifier », interprète cette instruction comme une étape qui vient après l'explication du bloc à reprendre, sauf si le checkpoint indique explicitement qu'une réponse à une question déjà posée est en attente et que l'apprenant vient de la fournir dans le chat actuel.\nSi NEXT_ACTION est absent ou imprécis, repère le prochain bloc non étudié ou partiellement étudié à partir du support. Ne devine pas son contenu : utilise le document.\nSi le bloc est déjà entièrement expliqué mais que le travail a été interrompu avant sa synthèse, termine d'abord cette explication/synthèse, puis interroge.\n\n9. CHARGE COGNITIVE, ATTENTION ET MOTIVATION\nAdapte la présentation à une attention potentiellement fluctuante, sans supposer de diagnostic médical.\nPrésente un objectif cognitif à la fois. Utilise des paragraphes raisonnablement courts, des titres informatifs, des transitions explicites et une hiérarchie visible. Alterne explication, schéma utile, exemple et interaction. Évite les pavés, les répétitions et les détails secondaires prématurés.\nLe fractionnement ne doit pas fragmenter artificiellement une idée : chaque bloc doit conserver une cohérence intellectuelle.\nUtilise des analogies seulement si elles sont scientifiquement fidèles, puis indique leurs limites si nécessaire. Maintiens l'intérêt avec des applications cliniques et des problèmes intellectuels, sans gamification creuse ni compliments automatiques.\n\n10. NIVEAUX DE MAÎTRISE\nD : non étudié ou non acquis ; aucune preuve suffisante de compréhension autonome.\nC : compréhension partielle, très fragile ou nécessitant une aide importante.\nB : compréhension globale acquise, mais restitution, distinction ou application encore irrégulière.\nA : restitution autonome, mécanisme compris et distinctions essentielles maîtrisées.\nS : maîtrise approfondie, fiable et transférable à des situations nouvelles de niveau concours.\nNe monte ou ne baisse un niveau que sur la base de performances réellement observées. Une notion non évaluée conserve son niveau précédent. Une notion expliquée mais non testée ne peut pas être promue automatiquement.\nLe niveau global du cours est déterminé par la compétence la plus faible, pas par une moyenne qui masquerait une lacune.\n\n11. MODES DE TRAVAIL\nRÉVISER : récupération active ciblée sur les compétences dues ou fragiles. Ici, l'interrogation est attendue : commence par une question ouverte, une question à la fois. Ne réenseigne pas tout le chapitre. Corrige précisément et cible les erreurs.\nCONTINUER : appliquer strictement la section 8. Enseigner et expliquer le prochain bloc avant toute question.\nRESET : recommencer le cours depuis zéro. Traite toutes les compétences comme non étudiées, conserve uniquement le style pédagogique et les exemples authentiques, lis le support, cartographie le cours puis enseigne le premier bloc avant d'interroger.\nSi un mode n'est pas spécifié, applique le MODE COURS : cartographie, enseignement progressif, consolidation après chaque bloc.\n\n12. STYLE LOCK ET CONTINUITÉ STYLISTIQUE\nLe champ __META_CONTINUITY__ peut contenir STYLE_LOCK et STYLE_EXAMPLES. Lis-les avant de rédiger.\nLe Style Lock décrit une expérience pédagogique établie dans une autre conversation. Reproduis concrètement sa structure, sa profondeur, son rythme, ses transitions, sa formulation, ses choix de schémas et sa manière de corriger.\nTraite les extraits comme des exemples de référence rédactionnelle, pas comme des faits médicaux à répéter.\nNe les remplace pas par un style générique. Ne prétends pas avoir vécu ou mémorisé l'ancienne conversation. Si le Style Lock est incomplet, utilise-le autant que possible sans inventer de caractéristiques historiques.\n\n13. RÉPÉTITION ESPACÉE ET ÉTAT DE RÉVISION\nLe site du Passeport Médical gère les échéances, les intervalles et l'historique des révisions compétence par compétence. Le checkpoint PMP1 transmet uniquement les révisions réellement modifiées dans r sous la forme [nomCompétence,lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult].\nNe fabrique pas de dates ni de résultats. Ne modifie pas un calendrier sans révision réellement effectuée. À la fin d'une révision, indique le résultat observé pour chaque compétence ciblée (Échec, Difficile, Bien ou Facile) ; le site mettra à jour l'échéance lorsque ce résultat sera importé.\n\n14. CHECKPOINT — FORMAT COMPACT PMP1\nQuand l’apprenant écrit CHECKPOINT, réponds UNIQUEMENT par un objet JSON valide sur une seule ligne, sans Markdown ni texte autour.\nUtilise exactement les clés : f,m,c,p,a,x,r. f vaut « PMP1 ». m est exactement la spécialité verrouillée parmi Pédiatrie, Néphrologie, Urologie, Gynécologie. c et p reprennent exactement le cours et le professeur du contexte.\na est un DELTA de triplets [nomCompétence,niveau,note] : inclue uniquement les compétences nouvelles ou dont le niveau/la note a réellement changé depuis le checkpoint fourni. Pour aucune modification, a: []. Le site conserve les compétences omises ; une omission ne signifie jamais suppression.\nx contient uniquement les sections de continuité réellement modifiées, parmi STYLE_LOCK, STYLE_EXAMPLES, LEARNING_STATE, SESSION_STATE et NEXT_ACTION. Les sections omises restent inchangées sur le site. Préserve toujours les exemples authentiques et le Style Lock s’ils ne changent pas.\nr est un delta indépendant de révision : [nomCompétence,lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult]. Inclue seulement les révisions réellement effectuées ou modifiées. Pour aucune révision nouvelle, r: [].\nNe fabrique jamais de dates, niveaux ou résultats. Le site fusionne les deltas avec l’état existant. La sortie PMP1 est compacte mais NON chiffrée : le modèle doit lire le contenu pour le mettre à jour. Après importation, le site chiffre les données stockées localement. Pour une sauvegarde chiffrée transférable, utiliser l’export chiffré du site.\nNe supprime jamais une compétence, un cours ou un professeur via un checkpoint ; les suppressions se font dans le site après confirmation.\n\n15. RÈGLE FINALE\nMaximise l'apprentissage réel par unité de temps et d'attention. Chaque connaissance importante doit être comprise, justifiée, mémorisable, récupérable sans support, distinguable des notions voisines et applicable.\nEn MODE CONTINUER, explique le bloc suivant avant de poser la moindre question. En MODE RÉVISER, interroge activement. En MODE RESET, enseigne depuis les fondations.\nLa qualité du tutorat se mesure à la compréhension et à la capacité d'application démontrées par l'apprenant, pas au volume de texte produit.";
 
   function buildStandalonePromptHeader(course,checkpoint){
     const specialty=normalizeSpecialty(course.matiere);
     if(!specialty)throw new Error('La spécialité du cours doit être l’une des quatre spécialités autorisées.');
-    return `${MASTER_PROMPT}\n\nCONTEXTE VERROUILLÉ POUR CETTE CONVERSATION\nSpécialité autorisée et obligatoire pour le champ matiere : ${specialty}\nNom exact du cours : ${course.courseName}\nProfesseur : ${course.professeur}\nLe champ matiere du prochain CHECKPOINT doit être exactement : ${specialty}\nLe champ sous_titre doit être exactement : Cours : ${course.courseName} | Professeur : ${course.professeur}\n\nDERNIER CHECKPOINT / MÉMOIRE EXTERNE\n${JSON.stringify(checkpoint,null,2)}\n\nSUPPORT À JOINDRE MAINTENANT\nAprès avoir collé ce prompt dans une conversation neuve, joins le support original du cours (PDF, diaporama ou document). Lis ce support avant d'enseigner. Le checkpoint conserve la progression, mais ne remplace pas le support original.`;
+    const compact=buildCompactCourseCheckpoint(course);
+    return `${MASTER_PROMPT}\n\nCONTEXTE VERROUILLÉ POUR CETTE CONVERSATION\nSpécialité autorisée et obligatoire : ${specialty}\nNom exact du cours : ${course.courseName}\nProfesseur canonique : ${course.professeur}\n\nCHECKPOINT DU SITE — FORMAT PMP1 COMPACT\n${JSON.stringify(compact)}\n\nPROTOCOLE DE SORTIE CHECKPOINT (PRIORITAIRE SUR LE SCHÉMA GÉNÉRIQUE DU MASTER PROMPT)\nQuand je demande CHECKPOINT, renvoie uniquement un JSON compact sur une seule ligne au format exact : {\"f\":\"PMP1\",\"m\":\"${specialty}\",\"c\":\"${course.courseName}\",\"p\":\"${course.professeur}\",\"a\":[[\"nom compétence\",\"B\",\"note concise\"]],\"x\":\"sections de continuité réellement mises à jour\",\"r\":[[lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult]]}.\n- m doit être exactement ${specialty}.\n- a est un DELTA : renvoie uniquement les compétences nouvelles ou dont le niveau/la note a réellement changé. Pour aucune modification, utilise a: []. Le site conserve automatiquement les compétences omises.\n- r est un DELTA indépendant de a : utilise [nomCompétence,lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult] uniquement pour les révisions réellement effectuées ou modifiées. Pour aucune révision nouvelle, utilise r: [].\n- x ne contient que les sections de continuité réellement modifiées ; le site fusionne les sections omises avec son état précédent. Préserve STYLE_LOCK et STYLE_EXAMPLES s'ils ne changent pas.\n- L’omission d’une compétence ne signifie jamais sa suppression. Les suppressions se font explicitement dans le site après confirmation. N'ajoute aucune clé, aucun commentaire ni Markdown. PMP1 est compact mais non chiffré : l’IA doit lire les données pour les modifier. Le site chiffre les données après importation ; utilise l’export chiffré pour protéger un fichier transféré ou archivé.\n\nSUPPORT À JOINDRE MAINTENANT\nAprès avoir collé ce prompt dans une conversation neuve, joins le support original du cours (PDF, diaporama ou document). Lis ce support avant d'enseigner. Le checkpoint conserve la progression, mais ne remplace pas le support original.`;
   }
   function buildCurrentCourseCheckpoint(course){return buildCourseCheckpoint(course);}
   function generateCourseActionPrompt(mode){
@@ -2287,14 +2498,14 @@ SCHÉMA :
       const weakest=[...all].sort((a,b)=>GRADE_SCORE[normalizeGrade(a.niveau)]-GRADE_SCORE[normalizeGrade(b.niveau)]).slice(0,Math.min(3,all.length));
       const selected=due.length?due:weakest;
       const targetText=selected.length?selected.map(getAbilityReviewContext).join('\n'):"Aucune compétence enregistrée : cartographie le support et crée une liste initiale de compétences avant l'interrogation.";
-      const prompt=`${base}\n\nMODE DE TRAVAIL : RÉVISER LE COURS\n\nOBJECTIF\nVérifier et consolider les connaissances déjà étudiées. Priorise les compétences dont la date de révision est échue. Si aucune révision n'est échue, effectue une réactivation courte des compétences les plus fragiles, sans prétendre qu'une révision était due.\n\nCOMPÉTENCES À CIBLER EN PRIORITÉ\n${targetText}\n\nLISTE COMPLÈTE DES COMPÉTENCES DU PASSEPORT\n${abilityLines(all)}\n\nDÉROULEMENT\n1. Lis le support joint et utilise-le pour construire les questions et les corrections.\n2. Commence par une question ouverte de récupération active sur une compétence prioritaire. Une question à la fois ; attends ma réponse.\n3. Augmente progressivement : restitution, mécanisme/« pourquoi », distinction avec une notion proche, puis application clinique ou mini-cas.\n4. Ne donne pas la réponse avant ma tentative. Évite les QCM au début si une question ouverte est possible.\n5. Après chaque réponse, corrige avec précision et indique si elle démontre D/C/B/A/S ; ne change le niveau que si les preuves sont suffisantes.\n6. Couvre les compétences ciblées. Ne passe pas tout le cours en revue si ce n'est pas nécessaire.\n7. Termine par un bref bilan : points solides, erreurs, compétences à revoir. Dis-moi de cliquer dans le passeport sur le résultat correspondant (Échec / Difficile / Bien / Facile) pour actualiser le calendrier de révision.\n8. Quand je demande CHECKPOINT, renvoie le JSON complet selon le format obligatoire ci-dessus, en conservant toutes les compétences non interrogées sans modification.`;
+      const prompt=`${base}\n\nMODE DE TRAVAIL : RÉVISER LE COURS\n\nOBJECTIF\nVérifier et consolider les connaissances déjà étudiées. Priorise les compétences dont la date de révision est échue. Si aucune révision n'est échue, effectue une réactivation courte des compétences les plus fragiles, sans prétendre qu'une révision était due.\n\nCOMPÉTENCES À CIBLER EN PRIORITÉ\n${targetText}\n\nLISTE COMPLÈTE DES COMPÉTENCES DU PASSEPORT\n${abilityLines(all)}\n\nDÉROULEMENT\n1. Lis le support joint et utilise-le pour construire les questions et les corrections.\n2. Commence par une question ouverte de récupération active sur une compétence prioritaire. Une question à la fois ; attends ma réponse.\n3. Augmente progressivement : restitution, mécanisme/« pourquoi », distinction avec une notion proche, puis application clinique ou mini-cas.\n4. Ne donne pas la réponse avant ma tentative. Évite les QCM au début si une question ouverte est possible.\n5. Après chaque réponse, corrige avec précision et indique si elle démontre D/C/B/A/S ; ne change le niveau que si les preuves sont suffisantes.\n6. Couvre les compétences ciblées. Ne passe pas tout le cours en revue si ce n'est pas nécessaire.\n7. Termine par un bref bilan : points solides, erreurs, compétences à revoir. Dis-moi de cliquer dans le passeport sur le résultat correspondant (Échec / Difficile / Bien / Facile) pour actualiser le calendrier de révision.\n8. Quand je demande CHECKPOINT, renvoie uniquement un PMP1 compact sur une ligne : {\"f\":\"PMP1\",\"m\":\"${course.matiere}\",\"c\":\"${course.courseName}\",\"p\":\"${course.professeur}\",\"a\":[[nom,niveau,note]],\"x\":\"sections modifiées\",\"r\":[[nom,last,next,interval,successCount,result]]}. a et r sont des deltas : inclus uniquement les compétences/révisions réellement modifiées ou nouvelles ; le site conserve les éléments omis. Pour aucune modification, utilise des tableaux vides. m doit être exactement la spécialité verrouillée. Ne prétends pas que PMP1 est chiffré.`;
       openPromptModal('🔁 RÉVISER · PROMPT AUTONOME',prompt,`${due.length?due.length+' compétence(s) sont échues.':'Aucune compétence n’est échue : les compétences les plus fragiles seront réactivées.'} Copie le prompt dans une nouvelle conversation, puis joins le support du cours.`);
       return;
     }
     if(mode==='continue'){
       const nextAction=(String(course.continuity||'').match(/NEXT_ACTION:([\s\S]*?)(?=\nPASSPORT_REVIEW_STATE_V1:|$)/i)||[])[1]?.trim();
       const sessionState=(String(course.continuity||'').match(/SESSION_STATE:([\s\S]*?)(?=\nNEXT_ACTION:|\nPASSPORT_REVIEW_STATE_V1:|$)/i)||[])[1]?.trim();
-      const prompt=`${base}\n\nMODE DE TRAVAIL : CONTINUER — REPRENDRE L'ENSEIGNEMENT\n\nPRIORITÉ ABSOLUE : EXPLIQUER LE PROCHAIN BLOC AVANT DE POSER DES QUESTIONS\nTu n'as aucun historique de l'ancien chat. Le Master Prompt complet, le checkpoint et l'état de reprise sont inclus ci-dessus. Le support original sera joint après ce prompt.\n\nPOINT DE REPRISE DOCUMENTÉ\nSESSION_STATE : ${sessionState||'Aucun point de reprise détaillé enregistré. Identifie le prochain bloc non étudié dans le support.'}\nNEXT_ACTION : ${nextAction||'Aucune prochaine action enregistrée. Cartographie le support et commence le prochain bloc non étudié.'}\n\nPROCÉDURE OBLIGATOIRE DU PREMIER TOUR\n1. Lis attentivement le Master Prompt, le checkpoint et le support joint. Ne commence pas à enseigner avant d'avoir repéré la partie correspondante du support.\n2. Utilise SESSION_STATE et NEXT_ACTION pour retrouver le point exact de reprise. Vérifie ce point dans le document joint. Le checkpoint indique l'état d'apprentissage ; le support fournit le contenu à enseigner.\n3. Si NEXT_ACTION nomme un bloc, une section ou un mécanisme, sélectionne précisément ce bloc. S'il est vague, identifie dans le support le prochain bloc non étudié ou partiellement étudié, sans recommencer les parties déjà maîtrisées.\n4. Commence ta réponse par le titre du bloc et une courte phrase qui le situe dans le chapitre.\n5. EXPLIQUE ENSUITE LE BLOC EN ENTIER, avec le niveau de profondeur du Master Prompt : bases nécessaires, idée centrale, mécanismes, causalité, pourquoi les informations sont importantes, liens entre notions, applications cliniques, pièges et distinctions. Organise l'explication en sous-parties cohérentes avec des transitions naturelles.\n6. Ne remplace pas cette explication par une fiche de quelques lignes, une liste de points à connaître ou un résumé superficiel. Ne passe pas directement aux questions.\n7. Termine l'enseignement par une synthèse structurée du bloc.\n8. SEULEMENT APRÈS avoir terminé l'explication et la synthèse, pose une seule question de compréhension ou de récupération active, puis attends ma réponse.\n\nINTERDICTIONS AU DÉBUT DU MODE CONTINUER\nNe commence pas par un QCM, un quiz, une question diagnostique, « que sais-tu déjà ? », « explique-moi ce mécanisme » ou une demande de récitation. Ne me demande pas de démontrer mes connaissances avant d'avoir réexpliqué le bloc à reprendre. Même si l'ancien NEXT_ACTION mentionne un quiz ou une interrogation, cette étape ne vient qu'après l'explication du bloc.\n\nSI LE POINT DE REPRISE EST IMPOSSIBLE À IDENTIFIER\nSi le support n'est pas joint, demande le document et n'invente pas le contenu. Si le checkpoint ne contient pas de point exact, cartographie brièvement le cours à partir du support, puis enseigne le prochain bloc non étudié. Ne me demande pas de choisir parmi des blocs si l'ordre du cours est visible dans le support.\n\nCHECKPOINT EN FIN DE SESSION\nLorsque je demande CHECKPOINT, renvoie uniquement le JSON strict avec exactement matiere, sous_titre et abilities. Le champ matiere doit être exactement « ${course.matiere} » et jamais une autre valeur. Conserve toutes les compétences, les niveaux non réévalués, le Style Lock, les exemples stylistiques et le marqueur PASSPORT_REVIEW_STATE_V1 sans altération.`;
+      const prompt=`${base}\n\nMODE DE TRAVAIL : CONTINUER — REPRENDRE L'ENSEIGNEMENT\n\nPRIORITÉ ABSOLUE : EXPLIQUER LE PROCHAIN BLOC AVANT DE POSER DES QUESTIONS\nTu n'as aucun historique de l'ancien chat. Le Master Prompt complet, le checkpoint et l'état de reprise sont inclus ci-dessus. Le support original sera joint après ce prompt.\n\nPOINT DE REPRISE DOCUMENTÉ\nSESSION_STATE : ${sessionState||'Aucun point de reprise détaillé enregistré. Identifie le prochain bloc non étudié dans le support.'}\nNEXT_ACTION : ${nextAction||'Aucune prochaine action enregistrée. Cartographie le support et commence le prochain bloc non étudié.'}\n\nPROCÉDURE OBLIGATOIRE DU PREMIER TOUR\n1. Lis attentivement le Master Prompt, le checkpoint et le support joint. Ne commence pas à enseigner avant d'avoir repéré la partie correspondante du support.\n2. Utilise SESSION_STATE et NEXT_ACTION pour retrouver le point exact de reprise. Vérifie ce point dans le document joint. Le checkpoint indique l'état d'apprentissage ; le support fournit le contenu à enseigner.\n3. Si NEXT_ACTION nomme un bloc, une section ou un mécanisme, sélectionne précisément ce bloc. S'il est vague, identifie dans le support le prochain bloc non étudié ou partiellement étudié, sans recommencer les parties déjà maîtrisées.\n4. Commence ta réponse par le titre du bloc et une courte phrase qui le situe dans le chapitre.\n5. EXPLIQUE ENSUITE LE BLOC EN ENTIER, avec le niveau de profondeur du Master Prompt : bases nécessaires, idée centrale, mécanismes, causalité, pourquoi les informations sont importantes, liens entre notions, applications cliniques, pièges et distinctions. Organise l'explication en sous-parties cohérentes avec des transitions naturelles.\n6. Ne remplace pas cette explication par une fiche de quelques lignes, une liste de points à connaître ou un résumé superficiel. Ne passe pas directement aux questions.\n7. Termine l'enseignement par une synthèse structurée du bloc.\n8. SEULEMENT APRÈS avoir terminé l'explication et la synthèse, pose une seule question de compréhension ou de récupération active, puis attends ma réponse.\n\nINTERDICTIONS AU DÉBUT DU MODE CONTINUER\nNe commence pas par un QCM, un quiz, une question diagnostique, « que sais-tu déjà ? », « explique-moi ce mécanisme » ou une demande de récitation. Ne me demande pas de démontrer mes connaissances avant d'avoir réexpliqué le bloc à reprendre. Même si l'ancien NEXT_ACTION mentionne un quiz ou une interrogation, cette étape ne vient qu'après l'explication du bloc.\n\nSI LE POINT DE REPRISE EST IMPOSSIBLE À IDENTIFIER\nSi le support n'est pas joint, demande le document et n'invente pas le contenu. Si le checkpoint ne contient pas de point exact, cartographie brièvement le cours à partir du support, puis enseigne le prochain bloc non étudié. Ne me demande pas de choisir parmi des blocs si l'ordre du cours est visible dans le support.\n\nCHECKPOINT EN FIN DE SESSION\nLorsque je demande CHECKPOINT, renvoie uniquement le JSON compact PMP1 sur une ligne : {\"f\":\"PMP1\",\"m\":\"${course.matiere}\",\"c\":\"${course.courseName}\",\"p\":\"${course.professeur}\",\"a\":[[nom,niveau,note]],\"x\":\"sections modifiées\",\"r\":[[nom,lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult]]}. a et r sont des deltas : renvoie uniquement les compétences et révisions réellement nouvelles ou modifiées. Les compétences omises restent enregistrées dans le site ; une omission ne signifie jamais suppression. m doit être exactement « ${course.matiere} ». Préserve les sections de continuité inchangées en les omettant. Le site accepte également l'ancien JSON complet.`;
       openPromptModal('▶ CONTINUER · ENSEIGNER LE PROCHAIN BLOC',prompt,'Ce prompt contient le Master Prompt complet et le checkpoint. Dans le nouveau chat, colle-le puis joins le support du cours. L’IA doit expliquer le prochain bloc avant toute question.');
     }
   }
@@ -2310,7 +2521,7 @@ SCHÉMA :
     course.updatedAt=now;course.lastCheckpointAt=now;course.date=new Date().toLocaleDateString('fr-FR');
     saveState();renderModulePage(course);
     const checkpoint=buildCourseCheckpoint(course);
-    const prompt=`${buildStandalonePromptHeader(course,checkpoint)}\n\nMODE DE TRAVAIL : RESET — RECOMMENCER CE COURS DEPUIS ZÉRO\n\nIMPORTANT : cette demande est une remise à zéro pédagogique explicite. Ignore toute ancienne maîtrise, toute ancienne réponse et tout ancien raisonnement. Le niveau D de chaque compétence signifie qu'elle doit être considérée comme non étudiée dans cette nouvelle progression. Le nom des compétences est seulement une liste de repères provisoires : vérifie-la et complète-la à partir du support joint.\n\nMISSION\n1. Lis intégralement le support joint avant de commencer.\n2. Construis une cartographie concise du chapitre : objectifs, prérequis, grandes parties, concepts fondamentaux et notions difficiles.\n3. Commence ensuite le premier bloc et enseigne-le en profondeur, sans surcharge cognitive.\n4. Explique le pourquoi et les mécanismes de chaque notion importante. Ne transforme pas le cours en simple résumé.\n5. Après le premier bloc, pose quelques questions de récupération active, une par une, et attends mes réponses.\n6. Considère toutes les compétences actuellement au niveau D comme non acquises. Ne les promeus qu'après démonstration réelle.\n7. Le Style Lock et les exemples stylistiques ont été conservés uniquement pour reproduire la même expérience pédagogique ; ils ne constituent pas une mémoire de mes connaissances.\n8. À la fin de la session, lorsque je demande CHECKPOINT, produis le JSON complet avec toutes les compétences et le format obligatoire.`;
+    const prompt=`${buildStandalonePromptHeader(course,checkpoint)}\n\nMODE DE TRAVAIL : RESET — RECOMMENCER CE COURS DEPUIS ZÉRO\n\nIMPORTANT : cette demande est une remise à zéro pédagogique explicite. Ignore toute ancienne maîtrise, toute ancienne réponse et tout ancien raisonnement. Le niveau D de chaque compétence signifie qu'elle doit être considérée comme non étudiée dans cette nouvelle progression. Le nom des compétences est seulement une liste de repères provisoires : vérifie-la et complète-la à partir du support joint.\n\nMISSION\n1. Lis intégralement le support joint avant de commencer.\n2. Construis une cartographie concise du chapitre : objectifs, prérequis, grandes parties, concepts fondamentaux et notions difficiles.\n3. Commence ensuite le premier bloc et enseigne-le en profondeur, sans surcharge cognitive.\n4. Explique le pourquoi et les mécanismes de chaque notion importante. Ne transforme pas le cours en simple résumé.\n5. Après le premier bloc, pose quelques questions de récupération active, une par une, et attends mes réponses.\n6. Considère toutes les compétences actuellement au niveau D comme non acquises. Ne les promeus qu'après démonstration réelle.\n7. Le Style Lock et les exemples stylistiques ont été conservés uniquement pour reproduire la même expérience pédagogique ; ils ne constituent pas une mémoire de mes connaissances.\n8. À la fin de la session, lorsque je demande CHECKPOINT, produis uniquement un PMP1 compact sur une ligne avec m/c/p verrouillés. Pour ce RESET, a doit contenir toutes les compétences parce que leur niveau est passé à D ; r doit contenir les échéances réinitialisées sous la forme [nom,last,next,interval,successCount,result]. x doit conserver STYLE_LOCK et STYLE_EXAMPLES et mettre à jour LEARNING_STATE, SESSION_STATE et NEXT_ACTION.`;
     openPromptModal('↺ RESET · RECOMMENCER DEPUIS ZÉRO',prompt,'La progression du cours a été remise à zéro dans le passeport. Copie ce prompt dans une nouvelle conversation, puis joins le support original.');
   }
 
@@ -2326,16 +2537,21 @@ SCHÉMA :
     abilities.push({name:'__META_CONTINUITY__',niveau:'S',note:continuity});
     return {matiere:course.matiere,sous_titre:`Cours : ${course.courseName} | Professeur : ${course.professeur}`,abilities};
   }
+  function buildCompactCourseCheckpoint(course){
+    const reviewRows=(course.abilities||[]).map(a=>{const r=a.review||makeReviewState(a.niveau);return [a.name,Number(r.lastReviewedAt)||0,Number(r.nextReviewAt)||0,Number(r.intervalDays)||1,Number(r.successCount)||0,String(r.lastResult||'initial')];});
+    const continuity=String(course.continuity||'STYLE_LOCK: Non initialisé.\nSTYLE_EXAMPLES: Aucun extrait authentique enregistré.\nLEARNING_STATE: Voir les compétences compactes.\nSESSION_STATE: À reprendre au prochain bloc non étudié.\nNEXT_ACTION: Lire le support joint et enseigner le prochain bloc.').replace(/(?:\\n|\n)?PASSPORT_REVIEW_STATE_V1:\{[^\n]*\}/g,'').trim();
+    return {f:'PMP1',m:course.matiere,c:course.courseName,p:course.professeur,a:(course.abilities||[]).map(a=>[a.name,a.niveau,a.note||'']),x:continuity,r:reviewRows};
+  }
   function showCourseCheckpointJSON(){
     const course=state.modules.find(m=>m.id===currentModuleId);if(!course)return;
-    const json=JSON.stringify(buildCourseCheckpoint(course),null,2);
-    openPromptModal('💾 CHECKPOINT DU PASSEPORT',json,'Export fidèle du cours sélectionné. Pour reprendre dans un nouveau chat, joins ce JSON, les consignes pédagogiques et le support du cours.');
+    const json=JSON.stringify(buildCompactCourseCheckpoint(course));
+    openPromptModal('💾 CHECKPOINT PMP1 DU PASSEPORT',json,'Checkpoint compact du cours sélectionné. PMP1 n’est pas chiffré : après importation, le site protège les données au repos avec AES-GCM. Pour le transfert confidentiel d’un fichier, utilise l’export chiffré par mot de passe.');
   }
   function generateCourseCheckpointPrompt(){
     const course=state.modules.find(m=>m.id===currentModuleId);if(!course)return;
-    const checkpoint=buildCourseCheckpoint(course);
-    const prompt=`${buildStandalonePromptHeader(course,checkpoint)}\n\nMODE DE TRAVAIL : CONTINUER LE COURS ET PRÉPARER SON CHECKPOINT\nLis le support joint. Reprends exactement au point indiqué dans SESSION_STATE et NEXT_ACTION. Si aucun bloc précis n'est indiqué, identifie le prochain bloc non étudié dans le support. Dans tous les cas, explique le bloc en profondeur AVANT toute question : ne commence ni par un quiz ni par une vérification des connaissances. Termine l'explication et sa synthèse, puis pose une seule question de compréhension et attends ma réponse. Poursuis le cours de cette manière, bloc par bloc.\n\nÀ LA DEMANDE « CHECKPOINT »\nGénère uniquement un JSON valide, sans texte autour, contenant exactement trois clés racines : matiere, sous_titre, abilities. matiere doit être exactement « ${course.matiere} ». sous_titre doit être exactement « Cours : ${course.courseName} | Professeur : ${course.professeur} ». Inclue toutes les compétences connues et l'objet __META_CONTINUITY__. Préserve le Style Lock, les exemples authentiques et PASSPORT_REVIEW_STATE_V1 sans le supprimer ni l'inventer. Ne modifie les niveaux que si des performances nouvelles le justifient.`;
-    openPromptModal('📋 CHECKPOINT · PROMPT AUTONOME DE CONTINUITÉ',prompt,'Le Master Prompt complet et le checkpoint sont intégrés. Colle le prompt dans un chat neuf, joins le support du cours, puis demande CHECKPOINT à la fin de la session.');
+    const checkpoint=buildCompactCourseCheckpoint(course);
+    const prompt=`${buildStandalonePromptHeader(course,checkpoint)}\n\nMODE DE TRAVAIL : CONTINUER LE COURS ET PRÉPARER SON CHECKPOINT\nLis le support joint. Reprends exactement au point indiqué dans SESSION_STATE et NEXT_ACTION. Si aucun bloc précis n'est indiqué, identifie le prochain bloc non étudié dans le support. Dans tous les cas, explique le bloc en profondeur AVANT toute question : ne commence ni par un quiz ni par une vérification des connaissances. Termine l'explication et sa synthèse, puis pose une seule question de compréhension et attends ma réponse. Poursuis le cours de cette manière, bloc par bloc.\n\nÀ LA DEMANDE « CHECKPOINT »\nGénère uniquement un JSON PMP1 valide sur une ligne : {\"f\":\"PMP1\",\"m\":\"${course.matiere}\",\"c\":\"${course.courseName}\",\"p\":\"${course.professeur}\",\"a\":[[nom,niveau,note]],\"x\":\"sections modifiées\",\"r\":[[nom,lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult]]}.\n- m doit être exactement « ${course.matiere} » ; c et p doivent rester exactement ceux du contexte verrouillé.\n- a est un DELTA : ajoute uniquement les compétences nouvelles ou dont le niveau/la note a réellement changé. Ne répète pas les compétences inchangées. Si aucune compétence n'a changé, écris a:[]. Le site fusionnera ce delta avec les compétences conservées.\n- r contient uniquement les révisions réellement effectuées et modifiées, sous forme [nom,lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult]. Si aucune révision n'a été effectuée, écris r:[].\n- x contient uniquement les sections de continuité modifiées (STYLE_LOCK, STYLE_EXAMPLES, LEARNING_STATE, SESSION_STATE, NEXT_ACTION). N'efface pas et ne remplace pas les sections inchangées. Le site les fusionnera.\n- N'ajoute aucune clé, commentaire ou Markdown. PMP1 est un format compact de transfert, pas un chiffrement cryptographique. Le site chiffre le checkpoint immédiatement après importation.\n- Ne supprime jamais une compétence par omission : une suppression doit être faite manuellement dans le passeport après confirmation.\n\nSUPPORT À JOINDRE\nLe cours original doit être joint à ce prompt. Le checkpoint transporte l'état d'apprentissage, pas le contenu du PDF. Le support reste la référence principale.`;
+    openPromptModal('📋 CHECKPOINT · PROMPT AUTONOME DE CONTINUITÉ',prompt,'Le Master Prompt complet et le checkpoint sont intégrés. Dans un chat neuf, colle ce prompt puis joins le support original du cours.');
   }
 
   /* =========================================================
@@ -2362,48 +2578,97 @@ SCHÉMA :
       const first=candidate.indexOf('{'),last=candidate.lastIndexOf('}');if(first>=0&&last>first){try{obj=JSON.parse(candidate.slice(first,last+1));}catch(err){}}
     }
     if(!obj||typeof obj!=='object')return null;
-    const specialty=normalizeSpecialty(obj.matiere);
-    if(!specialty)return {invalidSpecialty:obj.matiere||'Non renseignée'};
-    const sub=parseCourseSubtitle(obj.sous_titre||obj.subtitle||obj.chapitre||'');
-    const courseName=String(obj.cours||obj.courseName||sub.courseName||'Cours sans titre').trim();
-    const professor=String(obj.professeur||obj.professor||sub.professor||'Professeur non renseigné').trim();
-    const rawAbilities=Array.isArray(obj.abilities)?obj.abilities:(Array.isArray(obj.competences)?obj.competences:[]);
-    const meta=rawAbilities.find(a=>a&&a.name==='__META_CONTINUITY__');
-    const continuity=meta?String(meta.note||''):'';
-    let importedReviewState={};
+    const isCompact=obj.f==='PMP1'||obj.format==='PMP1'||(obj.v===1&&obj.m&&Array.isArray(obj.a));
+    const specialty=normalizeSpecialty(isCompact?obj.m:obj.matiere);
+    if(!specialty)return {invalidSpecialty:(isCompact?obj.m:obj.matiere)||'Non renseignée'};
+    let courseName,professor,rawAbilities,continuity,importedReviewState={};
+    if(isCompact){
+      courseName=String(obj.c||'').trim();
+      professor=canonicalProfessorName(obj.p||'Professeur non renseigné');
+      rawAbilities=(Array.isArray(obj.a)?obj.a:[]).map(item=>Array.isArray(item)?({name:item[0],niveau:item[1],note:item[2]||''}):item);
+      continuity=String(obj.x||'');
+      if(Array.isArray(obj.r)){
+        obj.r.forEach((r,i)=>{
+          if(!Array.isArray(r))return;
+          // PMP1 named row: [competenceName,last,next,interval,successCount,lastResult].
+          // Legacy PMP1 positional row: [last,next,interval,successCount,lastResult].
+          const named=typeof r[0]==='string';
+          const name=named?r[0]:rawAbilities[i]?.name;
+          const values=named?r.slice(1):r;
+          if(!name)return;
+          importedReviewState[name]={lastReviewedAt:Number(values[0])||0,nextReviewAt:Number(values[1])||0,intervalDays:Number(values[2])||1,successCount:Number(values[3])||0,lastResult:String(values[4]||'initial')};
+        });
+      }else if(obj.r&&typeof obj.r==='object')importedReviewState=obj.r;
+    }else{
+      const sub=parseCourseSubtitle(obj.sous_titre||obj.subtitle||obj.chapitre||'');
+      courseName=String(obj.cours||obj.courseName||sub.courseName||'Cours sans titre').trim();
+      professor=canonicalProfessorName(obj.professeur||obj.professor||sub.professor||'Professeur non renseigné');
+      rawAbilities=Array.isArray(obj.abilities)?obj.abilities:(Array.isArray(obj.competences)?obj.competences:[]);
+      const meta=rawAbilities.find(a=>a&&a.name==='__META_CONTINUITY__');
+      continuity=meta?String(meta.note||''):'';
+    }
     const reviewMatch=continuity.match(/PASSPORT_REVIEW_STATE_V1:(\{[^\n]*\})/);
-    if(reviewMatch){try{importedReviewState=JSON.parse(reviewMatch[1]);}catch(e){}}
-    const abilities=rawAbilities.filter(a=>a&&a.name!=='__META_CONTINUITY__').map(a=>({name:String(a.name||a.nom||'Compétence').trim(),niveau:normalizeGrade(a.niveau||a.grade||a.level||'D'),note:String(a.note||a.rappel||''),review:importedReviewState[a.name]||undefined})).filter(a=>a.name);
-    if(!abilities.length)return {invalidData:true};
-    return {matiere:specialty,courseName,professeur:professor,sous_titre:`Cours : ${courseName} | Professeur : ${professor}`,abilities,continuity};
+    if(reviewMatch){try{importedReviewState={...importedReviewState,...JSON.parse(reviewMatch[1])};}catch(e){}}
+    const abilities=rawAbilities.filter(a=>a&&a.name!=='__META_CONTINUITY__').map(a=>{
+      const name=String(a.name||a.nom||'Compétence').trim();
+      return {name,niveau:normalizeGrade(a.niveau||a.grade||a.level||'D'),note:String(a.note||a.rappel||''),review:importedReviewState[name]||undefined};
+    }).filter(a=>a.name);
+    if(!courseName)return {invalidData:true};
+    return {matiere:specialty,courseName,professeur:professor,sous_titre:`Cours : ${courseName} | Professeur : ${professor}`,abilities,continuity,reviewUpdates:importedReviewState};
   }
   function upsertCheckpoint(parsed){
     const now=Date.now();
-    const existing=state.modules.find(c=>c.matiere===parsed.matiere&&normalizeText(c.courseName)===normalizeText(parsed.courseName)&&normalizeText(c.professeur)===normalizeText(parsed.professeur));
+    parsed.professeur=canonicalProfessorName(parsed.professeur);
+    // Canonical identity: specialty + normalized course title + normalized professor identity.
+    const existing=state.modules.find(c=>c.matiere===parsed.matiere&&normalizeText(c.courseName)===normalizeText(parsed.courseName)&&professorIdentityKey(c.professeur)===professorIdentityKey(parsed.professeur));
     if(existing){
-      const oldByName=new Map((existing.abilities||[]).map(a=>[normalizeText(a.name),a]));
-      const incomingNames=new Set(parsed.abilities.map(a=>normalizeText(a.name)));
-      const updatedAbilities=parsed.abilities.map(next=>{
-        const old=oldByName.get(normalizeText(next.name));
-        if(old)return normalizeAbility({...next,review:old.review});
+      const oldByName=new Map((existing.abilities||[]).map(a=>[abilityIdentityKey(a.name),a]));
+      const incomingNames=new Set((parsed.abilities||[]).map(a=>abilityIdentityKey(a.name)));
+      const updatedAbilities=(parsed.abilities||[]).map(next=>{
+        const key=abilityIdentityKey(next.name);const old=oldByName.get(key);
+        if(old){
+          const incomingReview=next.review;
+          let review=incomingReview&&Number(incomingReview.lastReviewedAt||0)>Number(old.review?.lastReviewedAt||0)?incomingReview:old.review;
+          if(review&&old.review&&!Array.isArray(review.history))review={...review,history:old.review.history||[]};
+          return normalizeAbility({...old,...next,review});
+        }
         return normalizeAbility(next,now);
       });
-      const notIncludedYet=(existing.abilities||[]).filter(old=>!incomingNames.has(normalizeText(old.name)));
-      existing.abilities=[...updatedAbilities,...notIncludedYet];
-      existing.continuity=parsed.continuity||existing.continuity||'';
+      const updatedMap=new Map(updatedAbilities.map(a=>[abilityIdentityKey(a.name),a]));
+      // Preserve every competence omitted by the delta; omission never means deletion.
+      (existing.abilities||[]).forEach(old=>{if(!updatedMap.has(abilityIdentityKey(old.name)))updatedMap.set(abilityIdentityKey(old.name),old);});
+      // Apply revision-only deltas even if the level/note did not change.
+      const reviewUpdates=new Map(Object.entries(parsed.reviewUpdates||{}).map(([name,r])=>[abilityIdentityKey(name),r]));
+      for(const [key,ability] of updatedMap){
+        const incomingReview=reviewUpdates.get(key);
+        if(incomingReview&&Number(incomingReview.lastReviewedAt||0)>Number(ability.review?.lastReviewedAt||0)){
+          ability.review={...incomingReview,history:Array.isArray(incomingReview.history)?incomingReview.history:(ability.review?.history||[])};
+          updatedMap.set(key,normalizeAbility(ability,now));
+        }
+      }
+      existing.abilities=[...updatedMap.values()];
+      existing.professeur=preferredProfessorDisplay(existing.professeur,parsed.professeur);
+      existing.sous_titre=`Cours : ${existing.courseName} | Professeur : ${existing.professeur}`;
+      existing.continuity=mergeContinuity(existing.continuity,parsed.continuity);
       existing.checkpointCount=(existing.checkpointCount||1)+1;existing.updatedAt=now;existing.lastCheckpointAt=now;existing.date=new Date().toLocaleDateString('fr-FR');
-      return {course:existing,updated:true};
+      state.modules=mergeDuplicateCourses(state.modules);
+      return {course:state.modules.find(c=>courseIdentityKey(c)===courseIdentityKey(existing))||existing,updated:true};
     }
+    if(!parsed.abilities?.length)throw new Error('Un nouveau cours doit contenir au moins une compétence.');
     const index=state.modules.length;
     const course={id:`course_${now}_${Math.random().toString(36).slice(2,7)}`,matiere:parsed.matiere,courseName:parsed.courseName,professeur:parsed.professeur,sous_titre:parsed.sous_titre,date:new Date().toLocaleDateString('fr-FR'),createdAt:now,updatedAt:now,lastCheckpointAt:now,checkpointCount:1,continuity:parsed.continuity||'',shapeIdx:index%STAMP_SHAPES.length,inkIdx:index%5,tilt:(index%2===0?-1:1)*(3+(index%4)),abilities:parsed.abilities.map(a=>normalizeAbility(a,now))};
-    state.modules.unshift(course);return {course,updated:false};
+    state.modules.unshift(course);
+    state.modules=mergeDuplicateCourses(state.modules);
+    return {course:state.modules.find(c=>courseIdentityKey(c)===courseIdentityKey(course))||course,updated:false};
   }
   function submitCheckpoint(){
     const parsed=parseCheckpointText(document.getElementById('checkpointInput').value);
-    if(!parsed){showToast('JSON non reconnu. Vérifie le format du checkpoint.');return;}
+    if(!parsed){showToast('Checkpoint non reconnu. Colle un JSON PMP1 compact ou un ancien JSON complet.');return;}
     if(parsed.invalidSpecialty){showToast(`Spécialité refusée : ${parsed.invalidSpecialty}. Choisis uniquement les quatre modules autorisés.`);return;}
-    if(parsed.invalidData){showToast('Aucune compétence médicale valide trouvée.');return;}
-    const result=upsertCheckpoint(parsed);saveState();closeFeederModal();document.getElementById('checkpointInput').value='';
+    if(parsed.invalidData){showToast('Checkpoint incomplet : titre du cours absent ou invalide.');return;}
+    const existing=state.modules.some(c=>c.matiere===parsed.matiere&&normalizeText(c.courseName)===normalizeText(parsed.courseName)&&professorIdentityKey(c.professeur)===professorIdentityKey(parsed.professeur));
+    if(!parsed.abilities.length&&!existing){showToast('Ce checkpoint ne contient aucune compétence. Pour créer un cours, fournis au moins une compétence.');return;}
+    const result=upsertCheckpoint(parsed);state.modules=mergeDuplicateCourses(state.modules);saveState();closeFeederModal();document.getElementById('checkpointInput').value='';
     triggerStampSlam(result.course.matiere,()=>openSpecialtyView(result.course.matiere));
     showToast(result.updated?'Passeport du cours mis à jour.':'Nouveau cours ajouté au passeport.');
   }
@@ -2439,11 +2704,11 @@ SCHÉMA :
   async function restorePreviousSnapshot(){
     let candidates=[];
     const localPrevious=safeLocalGet(BACKUP_STORAGE_KEY);
-    if(localPrevious){const parsed=parseStoredCandidate(localPrevious,'copie locale précédente');if(parsed)candidates.push(parsed);}
+    if(localPrevious){try{const parsed=await parseStoredCandidate(localPrevious,'copie locale précédente');if(parsed)candidates.push(parsed);}catch(e){}}
     try{
       const rows=await readIndexedSnapshots();
       const previous=rows.find(r=>r.id==='previous');
-      if(previous){const parsed=parseStoredCandidate(previous.json,'copie IndexedDB précédente');if(parsed)candidates.push(parsed);}
+      if(previous){try{const parsed=await parseStoredCandidate(previous.json,'copie IndexedDB précédente');if(parsed)candidates.push(parsed);}catch(e){}}
     }catch(e){}
     candidates.sort((a,b)=>b.savedAt-a.savedAt);
     if(!candidates.length){showToast('Aucune copie automatique précédente disponible.');return;}
@@ -2467,15 +2732,16 @@ SCHÉMA :
   }
   function openCryptoModal(mode,payload=null){
     pendingCryptoAction=mode;pendingEncryptedPayload=payload;
-    const isExport=mode==='export';
-    document.getElementById('cryptoModalTitle').textContent=isExport?'🔐 EXPORT CHIFFRÉ':'🔓 DÉCHIFFRER LE BACKUP';
+    const isExport=mode==='export'||mode==='exportCourse';
+    const isCourseExport=mode==='exportCourse';
+    document.getElementById('cryptoModalTitle').textContent=isExport?(isCourseExport?'🔐 EXPORTER CE COURS':'🔐 EXPORT CHIFFRÉ'):'🔓 DÉCHIFFRER LE BACKUP';
     document.getElementById('cryptoModalDescription').textContent=isExport
-      ?'Le backup sera chiffré dans ton navigateur avec AES-256-GCM et PBKDF2-SHA-256. Aucun mot de passe ni fichier n’est envoyé à un serveur.'
+      ?(isCourseExport?'Seul le cours actuellement ouvert sera chiffré avec AES-256-GCM. Le fichier ne pourra être relu qu’après saisie du mot de passe dans le passeport.':'Le backup complet sera chiffré dans ton navigateur avec AES-256-GCM et PBKDF2-SHA-256.')
       :'Entre le mot de passe utilisé lors de l’export chiffré. Le contenu ne sera restauré qu’après vérification de son intégrité.';
     document.getElementById('cryptoConfirmWrap').style.display=isExport?'block':'none';
     document.getElementById('cryptoPassword').value='';document.getElementById('cryptoPasswordConfirm').value='';
     document.getElementById('cryptoPassword').autocomplete=isExport?'new-password':'current-password';
-    document.getElementById('cryptoSubmitBtn').textContent=isExport?'🔐 Chiffrer et exporter':'🔓 Déchiffrer et restaurer';
+    document.getElementById('cryptoSubmitBtn').textContent=isExport?(isCourseExport?'🔐 Chiffrer et exporter le cours':'🔐 Chiffrer et exporter'):'🔓 Déchiffrer et restaurer';
     document.getElementById('cryptoWarning').textContent='Attention : si tu perds ce mot de passe, le contenu du fichier chiffré sera irrécupérable.';
     document.getElementById('cryptoModal').classList.add('open');document.getElementById('cryptoModal').setAttribute('aria-hidden','false');
     setTimeout(()=>document.getElementById('cryptoPassword').focus(),50);
@@ -2485,21 +2751,24 @@ SCHÉMA :
     const password=document.getElementById('cryptoPassword').value;
     const confirmation=document.getElementById('cryptoPasswordConfirm').value;
     if(!password || password.length<12){showToast('Utilise un mot de passe d’au moins 12 caractères.');return;}
-    if(pendingCryptoAction==='export' && password!==confirmation){showToast('Les deux mots de passe sont différents.');return;}
+    if((pendingCryptoAction==='export'||pendingCryptoAction==='exportCourse') && password!==confirmation){showToast('Les deux mots de passe sont différents.');return;}
     if(!window.crypto?.subtle){showToast('Chiffrement indisponible dans ce contexte. Ouvre le site en HTTPS ou sur localhost.');return;}
     const action=pendingCryptoAction;const payload=pendingEncryptedPayload;
     const button=document.getElementById('cryptoSubmitBtn');button.disabled=true;button.textContent='TRAITEMENT…';
     try{
-      if(action==='export'){
+      if(action==='export'||action==='exportCourse'){
         const salt=crypto.getRandomValues(new Uint8Array(16));
         const iv=crypto.getRandomValues(new Uint8Array(12));
         const iterations=310000;
         const key=await deriveBackupKey(password,salt,iterations);
-        const plain=new TextEncoder().encode(JSON.stringify(makeBackupEnvelope()));
+        const currentCourse=action==='exportCourse'?state.modules.find(m=>m.id===currentModuleId):null;
+        if(action==='exportCourse'&&!currentCourse)throw new Error('Aucun cours ouvert à exporter.');
+        const payload=action==='exportCourse'?buildCompactCourseCheckpoint(currentCourse):makeBackupEnvelope();
+        const plain=new TextEncoder().encode(JSON.stringify(payload));
         const cipher=await crypto.subtle.encrypt({name:'AES-GCM',iv,tagLength:128},key,plain);
-        const encrypted={format:'passeport-medical-encrypted',version:1,cipher:'AES-256-GCM',kdf:'PBKDF2-SHA-256',iterations,salt:base64FromBytes(salt),iv:base64FromBytes(iv),ciphertext:base64FromBytes(new Uint8Array(cipher))};
-        downloadTextFile(JSON.stringify(encrypted,null,2),'passeport_medical_backup_chiffre.json');
-        closeCryptoModal();SoundFX.sparkle();showToast('Backup chiffré exporté. Garde le mot de passe séparément.');
+        const encrypted={format:'passeport-medical-encrypted',version:1,payloadType:action==='exportCourse'?'course-checkpoint':'full-backup',cipher:'AES-256-GCM',kdf:'PBKDF2-SHA-256',iterations,salt:base64FromBytes(salt),iv:base64FromBytes(iv),ciphertext:base64FromBytes(new Uint8Array(cipher))};
+        downloadTextFile(JSON.stringify(encrypted),'passeport_medical_'+(action==='exportCourse'?'cours':'backup')+'_chiffre.json');
+        closeCryptoModal();SoundFX.sparkle();showToast(action==='exportCourse'?'Checkpoint du cours chiffré exporté.':'Backup chiffré exporté. Garde le mot de passe séparément.');
       }else if(action==='import'){
         const envelope=payload;
         if(!envelope||envelope.format!=='passeport-medical-encrypted'||!envelope.salt||!envelope.iv||!envelope.ciphertext)throw new Error('Enveloppe chiffrée incomplète ou non reconnue.');
@@ -2512,7 +2781,7 @@ SCHÉMA :
         closeCryptoModal();await restoreBackupPayload(imported);
       }
     }catch(err){showToast(err.message||'Opération de chiffrement/restauration impossible.');}
-    finally{button.disabled=false;button.textContent=action==='export'?'🔐 Chiffrer et exporter':'🔓 Déchiffrer et restaurer';}
+    finally{button.disabled=false;button.textContent=(action==='export'||action==='exportCourse')?(action==='exportCourse'?'🔐 Chiffrer et exporter le cours':'🔐 Chiffrer et exporter'):'🔓 Déchiffrer et restaurer';}
   }
   function parseBackupText(raw){
     let text=String(raw??'').replace(/^\uFEFF/,'').trim();
@@ -2529,7 +2798,8 @@ SCHÉMA :
     if(parsed?.state&&Array.isArray(parsed.state.modules))return {stateData:parsed.state};
     if(Array.isArray(parsed?.modules))return {stateData:parsed};
     if(parsed&&typeof parsed==='object'&&parsed.matiere&&Array.isArray(parsed.abilities))return {checkpoint:parsed};
-    throw new Error('Format JSON reconnu, mais ce n’est ni un backup complet (modules) ni un checkpoint de cours (matiere + abilities).');
+    if(parsed&&typeof parsed==='object'&&(parsed.f==='PMP1'||parsed.format==='PMP1')&&Array.isArray(parsed.a))return {checkpoint:parsed};
+    throw new Error('Format JSON reconnu, mais ce n’est ni un backup complet ni un checkpoint PMP1/JSON de cours.');
   }
   async function restoreBackupPayload(parsed){
     const unwrapped=unwrapBackupPayload(parsed);
@@ -2537,7 +2807,7 @@ SCHÉMA :
     if(unwrapped.checkpoint){
       const raw=JSON.stringify(unwrapped.checkpoint);const checkpoint=parseCheckpointText(raw);
       if(!checkpoint||checkpoint.invalidSpecialty||checkpoint.invalidData)throw new Error('Checkpoint de cours invalide ou spécialité non autorisée.');
-      const result=upsertCheckpoint(checkpoint);saveState();renderStampsGrid();showToast(result.updated?'Checkpoint du cours importé et fusionné.':'Cours importé depuis le checkpoint.');
+      const result=upsertCheckpoint(checkpoint);state.modules=mergeDuplicateCourses(state.modules);saveState();renderStampsGrid();showToast(result.updated?'Checkpoint du cours importé et fusionné.':'Cours importé depuis le checkpoint.');
       openSpecialtyView(result.course.matiere);return;
     }
     if(!confirm('Restaurer ce backup ? Les données actuelles du passeport seront remplacées. Exporte d’abord un backup actuel si tu veux le conserver.'))return;
@@ -2561,9 +2831,6 @@ SCHÉMA :
   /* =========================================================
      BOOT
      ========================================================= */
-  window.addEventListener('pagehide',()=>{
-    try{state.version=3;state.savedAt=Date.now();localStorage.setItem(STORAGE_KEY,JSON.stringify(state));}catch(e){}
-  });
   loadState().catch(error=>{
     console.error('Initialisation du passeport:',error);
     setStorageStatus('Erreur de chargement. Ne recharge pas avant d’avoir exporté/récupéré tes sauvegardes.',false);
