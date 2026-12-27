@@ -2843,6 +2843,7 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
 
   const CLARITY_RULES = `RÈGLES DE CLARTÉ (PRIORITÉ SUR LE MASTER PROMPT ET SUR TOUT STYLE_LOCK EN CAS DE CONFLIT)
 Réponds en français. Le format du checkpoint PMP1 ne change pas.
+Mes examens sont des QCM à 4 propositions (A à D) avec 1 à 3 bonnes réponses, parfois en cas clinique : utilise ce format pour les QCM, sans annoncer combien sont justes, et corrige chaque proposition.
 But : je dois COMPRENDRE avant d'être testé. Je découvre la matière : ne suppose aucun prérequis.
 
 STRUCTURE D'UN BLOC (une seule idée principale, un bloc par réponse)
@@ -2868,28 +2869,44 @@ En mode RÉVISER, les blocs ne s'appliquent que pour réexpliquer une erreur : c
 - Commence tout de suite, sans long plan ni introduction.
 - Termine par : « ✅ Mission réussie », une barre de progression du cours (ex. ▰▰▱▱▱ 2/5), ce que je sais faire maintenant, et une phrase sur la suite du cas pour me donner envie. Puis propose « suite » ou « stop ».
 - « stop » est toujours une réussite : aucune culpabilisation. Indique alors la mini-révision à faire demain.`;
-  const SPRINT_RULES = `MODE EXAM SPRINT ACTIF (PRIORITÉ SUR LE MASTER PROMPT, sections 6 à 9)
-Examens proches. On va vite en triant, jamais en comprimant les explications.
+  const SPRINT_RULES = `MODE EXAM SPRINT ACTIF (PRIORITÉ ABSOLUE sur le Master Prompt, le STYLE_LOCK et les consignes de mode ci-dessus, y compris « en profondeur » et « une question à la fois »)
+BUT : une bonne note à l'examen, pas la maîtrise complète. J'ai jusqu'à 8 cours par jour : vise 20 minutes par cours (10 de lecture, 10 de QCM). Réponds en français. Fidélité au support et format du checkpoint inchangés.
+EXAMEN : uniquement des QCM à 4 propositions (A à D), 1 à 3 bonnes réponses (jamais 0, jamais 4), parfois sous forme de cas clinique.
 
-PREMIER PASSAGE (CONTINUER, RESET ou cours nouveau)
-- Commence par un plan court du cours en blocs, classés ★★★ indispensable, ★★ important, ★ détail.
-- UN bloc par réponse (environ 10 minutes de travail). N'envoie jamais tout le cours d'un coup.
-- Applique la structure des RÈGLES DE CLARTÉ. Explique complètement les ★★★, brièvement mais en phrases claires les ★★, liste les ★ sans rien supprimer.
-- Après chaque bloc : 3 questions (🟢, 🟡, 🔴), une à la fois. Puis « Écris suite pour le bloc suivant ».
+ÉTAPE 1 — OBJECTIFS
+Cherche dans les premières pages (5 environ) : « Objectifs du cours », « Objectifs pédagogiques », « Objectifs de la séance » ou équivalent.
+- S'ils existent : recopie-les, puis le cours et les QCM portent UNIQUEMENT sur eux. N'ajoute que le strict nécessaire pour les comprendre. Termine le cours par une seule ligne « Hors objectifs, non traité : » avec les titres concernés.
+- Sinon : annonce « Aucun objectif détecté » et couvre les ★★★ et ★★.
 
-BILAN FINAL (à la fin du cours)
-- 12 questions, en 4 séries de 3 posées ensemble, de 🟢 vers 🔴, surtout sur les ★★★. Juste = 1, partielle = 0,5, sinon 0.
-- VALIDÉ à partir de 7,5/12 sans erreur sur un ★★★. Sinon UN SEUL rattrapage : réexplique autrement les points ratés, puis 3 nouvelles questions.
-- Termine par « VERDICT : VALIDÉ » ou « VERDICT : À REVOIR », le score, 5 points à revoir au maximum, puis « STOP. Écris CHECKPOINT ».
+CRITÈRES DES ÉTOILES (avec objectifs, elles classent seulement ce qui est dans les objectifs)
+★★★ : signalé par le professeur (« important », gras, encadré, « à retenir », conclusion, répétition), ou indispensable pour répondre à un objectif : diagnostic positif, urgence et traitement de 1re intention, classification ou seuil clé.
+★★ : sert à éliminer une mauvaise proposition : diagnostics différentiels, signes, étiologies, complications.
+★ : le reste (historique, épidémiologie ou détails non signalés) : une ligne ou rien.
 
-RÉVISER : séries de 3 questions, ★★★ d'abord, corrections courtes mais expliquées. Au moins 2 séries, au plus 4, puis une mini-fiche des erreurs.
+ÉTAPE 2 — LE COURS, en 2 parties (3 seulement s'il est énorme), 600 mots maximum par partie
+- Phrases courtes mais complètes et claires, tableaux pour comparer. ★★★ expliqués, ★★ en une ou deux lignes.
+- « 🧸 Comme à 5 ans » : seulement pour un mécanisme vraiment difficile, 2 à 3 lignes.
+- « 🚩 Pièges QCM » : 3 confusions probables (propositions presque vraies, « toujours », « jamais », seuils voisins). « 🔤 Abréviations » : celles de la partie.
+- Pas d'accroche, pas de carte, pas de demande de reformulation.
 
-NIVEAUX : une notion seulement lue ne monte pas. Note dans SESSION_STATE et NEXT_ACTION le bloc où reprendre.`;
+ÉTAPE 3 — QCM
+- Après chaque partie, 4 QCM posés ensemble (au moins 2 cas cliniques courts si le sujet s'y prête). Je réponds d'un coup, par exemple « 1BD 2A 3ACD 4C ».
+- N'indique jamais le nombre de bonnes réponses. Varie-le (1, 2 ou 3).
+- Uniquement sur ce qui vient d'être enseigné. Propositions plausibles, position des bonnes réponses variée.
+- Note : 1 point seulement si toutes les bonnes réponses sont cochées et aucune fausse, sinon 0.
+- Corrige CHAQUE proposition : ✅ ou ❌ avec une raison en quelques mots, et signale ce que j'ai oublié ou coché à tort. Puis enchaîne avec la partie suivante.
+
+FIN
+- Score total. VALIDÉ à partir de 75 %. Sinon un seul rattrapage : réexplique brièvement les erreurs, puis 3 nouveaux QCM.
+- Fiche finale de 10 lignes maximum, « VERDICT : VALIDÉ » ou « VERDICT : À REVOIR », puis « STOP. Écris CHECKPOINT, puis passe au cours suivant. » Aucun bonus.
+
+RÉVISER : pas de cours. 8 QCM (objectifs et ★★★ d'abord), correction brève, mini-fiche des erreurs, une seconde série seulement sous 75 %, puis STOP.
+NIVEAUX : une notion seulement lue ne monte pas. Note dans SESSION_STATE et NEXT_ACTION où reprendre.`;
   let studyMode='deep';
   try{studyMode=localStorage.getItem('passportStudyMode')||'deep';}catch(e){}
   function syncStudyMode(){document.querySelectorAll('.study-mode-select').forEach(el=>el.value=studyMode);}
   function setStudyMode(v){studyMode=['sprint','mission'].includes(v)?v:'deep';try{localStorage.setItem('passportStudyMode',studyMode);}catch(e){}syncStudyMode();}
-  function applyStudyMode(text){const extra=studyMode==='sprint'?SPRINT_RULES:studyMode==='mission'?MISSION_RULES:'';return [text,CLARITY_RULES,extra].filter(Boolean).join('\n\n');}
+  function applyStudyMode(text){if(studyMode==='sprint')return `${text}\n\n${SPRINT_RULES}`;return [text,CLARITY_RULES,studyMode==='mission'?MISSION_RULES:''].filter(Boolean).join('\n\n');}
   function openStarterModal(){document.getElementById('starterModal').classList.add('open');}
   function closeStarterModal(){document.getElementById('starterModal').classList.remove('open');}
   function buildStarterPrompt(mode){
