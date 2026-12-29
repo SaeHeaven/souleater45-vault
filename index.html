@@ -44,6 +44,9 @@
       --grade-c-bg: #fef3c7;
       --grade-d: #e11d48;
       --grade-d-bg: #ffe4e6;
+  --grade-e: #9f1239;
+  --grade-f: #581c87;
+  --grade-n: #64748b;
 
       --font-pixel: 'Press Start 2P', monospace;
       --font-body: 'Pixelify Sans', monospace;
@@ -1160,12 +1163,17 @@
     .g-B { color: #0369a1; background: var(--grade-b-bg); }
     .g-C { color: #b45309; background: var(--grade-c-bg); }
     .g-D { color: #be123c; background: var(--grade-d-bg); }
+.g-E { color: #9f1239; background: #fecdd3; }
+.g-F { color: #581c87; background: #f3e8ff; }
+.g-N { color: #475569; background: #e2e8f0; }
 
     .seg-S { background: var(--grade-s) !important; }
     .seg-A { background: var(--grade-a) !important; }
     .seg-B { background: var(--grade-b) !important; }
     .seg-C { background: var(--grade-c) !important; }
     .seg-D { background: var(--grade-d) !important; }
+.seg-E { background: var(--grade-e) !important; }
+.seg-F { background: var(--grade-f) !important; }
 
     /* ============================================
        COURSE / PROFESSOR / SPACED-REVIEW EXTENSIONS
@@ -1778,7 +1786,10 @@
                 <option value="A">Niveau A</option>
                 <option value="B">Niveau B</option>
                 <option value="C">Niveau C</option>
-                <option value="D" selected>Niveau D · À évaluer</option>
+                <option value="D">Niveau D</option>
+              <option value="E">Niveau E</option>
+              <option value="F">Niveau F</option>
+              <option value="N" selected>N · Inconnu</option>
               </select>
               <input type="text" id="newAbilityNote" class="px-input" style="flex:2; min-width:160px;" placeholder="Note clinique (optionnel)" />
               <button class="px-btn emerald sm" onclick="addAbilityToCurrent()">+ Ajouter</button>
@@ -1854,6 +1865,7 @@ RÈGLES :
 - m doit être exactement l'une des quatre valeurs : "Pédiatrie", "Néphrologie", "Urologie", "Gynécologie".
 - c et p doivent reprendre exactement le cours et le professeur verrouillés dans le prompt.
 - a est un DELTA de triplets [nom,niveau,note] : renvoie seulement les compétences nouvelles ou dont le niveau/la note a réellement changé. Si rien n'a changé, a:[]. Le site conserve les compétences omises.
+- Barème (remplace tout autre barème) : S, A, B, C, D, E, F, du meilleur au plus faible, et N = inconnu. N si la notion n'a pas été testée ; F si testée et tout faux ; E si presque tout faux ; D à S selon la réussite réelle.
 - Sois détaillé : une compétence par point enseigné, tous les points importants (testés ou non), avec une note complète (essentiel, erreurs, quoi revoir). Au premier checkpoint d'un cours, envoie toutes les compétences.
 - r est un DELTA indépendant : [nomCompétence,lastReviewedAt,nextReviewAt,intervalDays,successCount,lastResult]. N'inclus que les révisions réellement effectuées ou modifiées. Si aucune révision n'a changé, r:[].
 - x contient uniquement les sections de continuité modifiées parmi STYLE_LOCK, STYLE_EXAMPLES, LEARNING_STATE, SESSION_STATE et NEXT_ACTION. Les sections omises restent inchangées dans le site.
@@ -1992,9 +2004,9 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
   let pendingEncryptedPayload=null;
   const SPECIALTIES=['Pédiatrie','Néphrologie','Urologie','Gynécologie'];
   const AVATARS=['🩺','❤️','🧠','🔬','🧪','💊'];
-  const GRADES=['D','C','B','A','S'];
-  const GRADE_SCORE={D:1,C:2,B:3,A:4,S:5};
-  const GRADE_XP={S:120,A:90,B:65,C:40,D:20}; // Legacy display only; progression XP is event-based.
+  const GRADES=['N','F','E','D','C','B','A','S'];
+  const GRADE_SCORE={F:0,E:1,D:2,C:3,B:4,A:5,S:6}; // N = inconnu, hors moyenne
+  const GRADE_XP={S:120,A:90,B:65,C:40,D:20,E:10,F:5,N:0}; // Legacy display only; progression XP is event-based.
   const STAMP_SHAPES=['stamp-round','stamp-rect','stamp-pill','stamp-oct'];
   const ABILITY_ICONS=['🧬','🩺','📊','🧪','💊','🧠','🩹','📋'];
   const DAY=24*60*60*1000;
@@ -2134,7 +2146,7 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
   }
 
   const MAX_INTERVAL_DAYS=365;
-  const BASE_INTERVAL={D:1,C:2,B:4,A:7,S:14};
+  const BASE_INTERVAL={N:1,F:1,E:1,D:1,C:2,B:4,A:7,S:14};
   const RANK_DOMAINS=['Expertise médicale','Raisonnement diagnostique','Prise en charge et sécurité','Communication','Collaboration et leadership','Érudition et médecine fondée sur les preuves','Professionnalisme et éthique'];
   const RANK_LADDER=[
     {label:'🌱 ÉTUDIANT',minXP:0},
@@ -2218,14 +2230,15 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
   function normalizeSpecialty(value){const key=normalizeText(value);return SPECIALTIES.find(s=>normalizeText(s)===key)||null;}
   function normalizeLegacySpecialty(value){const exact=normalizeSpecialty(value);if(exact)return exact;const cleaned=String(value??'').trim().replace(/\s*\((?:revision|ancien|ancienne version|import)\)\s*$/i,'');return normalizeSpecialty(cleaned);}
   function normalizeGrade(raw){
-    if(!raw) return 'D';
+    if(!raw) return 'N';
     const s=String(raw).toUpperCase().trim();
     if(s.includes('5/5')||s.includes('100')||s==='S'||s.startsWith('S ')||s.includes('EXPERT')) return 'S';
     if(s.includes('4/5')||s==='A'||s.startsWith('A ')||s.includes('MAÎTRIS')) return 'A';
     if(s.includes('3/5')||s==='B'||s.startsWith('B ')||s.includes('SOLIDE')) return 'B';
     if(s.includes('2/5')||s==='C'||s.startsWith('C ')||s.includes('EN COURS')) return 'C';
-    if(s.includes('1/5')||s.includes('0/5')||s==='D'||s.startsWith('D ')) return 'D';
-    const first=s.charAt(0); return GRADES.includes(first)?first:'D';
+    if(s.includes('1/5')||s==='D'||s.startsWith('D ')) return 'D';
+    if(s.includes('0/5')) return 'F';
+    return /^[SABCDEFN](?![A-ZÀ-Ÿ])/.test(s)?s.charAt(0):'N';
   }
   function parseCourseSubtitle(value){
     const raw=String(value||'').trim();
@@ -2312,7 +2325,7 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
   }
   function mergeDuplicateAbility(a,b){
     const ga=normalizeGrade(a.niveau),gb=normalizeGrade(b.niveau);
-    const chosen=GRADE_SCORE[ga]<=GRADE_SCORE[gb]?a:b; // conservative: never upgrade mastery during deduplication
+    const chosen=ga==='N'?b:gb==='N'?a:GRADE_SCORE[ga]<=GRADE_SCORE[gb]?a:b; // conservative: never upgrade mastery during deduplication
     const latestNote=(String(a.note||'').length>=String(b.note||'').length)?a.note:b.note;
     return {name:chosen.name||a.name,niveau:chosen.niveau,note:latestNote||'',review:mergeReviewForDuplicate(a,b)};
   }
@@ -2377,9 +2390,11 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
     clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),2800);
   }
   function computeOverallGrade(abilities){
-    if(!abilities||!abilities.length)return 'D';
-    // Strict passport rule: the course rank is its weakest verified competence.
-    return abilities.reduce((weakest,ab)=>GRADE_SCORE[normalizeGrade(ab.niveau)]<GRADE_SCORE[weakest]?normalizeGrade(ab.niveau):weakest,'S');
+    // Moyenne des compétences évaluées ; les N (inconnues) ne comptent pas.
+    const scores=(abilities||[]).map(ab=>GRADE_SCORE[normalizeGrade(ab.niveau)]).filter(x=>x!==undefined);
+    if(!scores.length)return 'N';
+    const avg=Math.round(scores.reduce((t,x)=>t+x,0)/scores.length);
+    return Object.keys(GRADE_SCORE).find(g=>GRADE_SCORE[g]===avg);
   }
   function getCareerFacts(){
     const all=state.modules.flatMap(c=>(c.abilities||[]).map(a=>({course:c,ability:a,grade:normalizeGrade(a.niveau)})));
@@ -2748,7 +2763,7 @@ IMPORTANT : PMP1 est compact mais n'est pas chiffré. Le modèle et le fournisse
     courseReview.innerHTML=`<strong>⏱️ Révisions :</strong> ${due.dueCount?`<span style="color:#9f1239">${due.dueCount} compétence(s) à revoir maintenant</span>`:'Aucune révision en retard'} · Prochaine échéance : <strong>${escapeHtml(dueLabel(due.dueAt))}</strong>. <span>Après avoir utilisé « Réviser », indique le résultat réel pour chaque compétence avec les boutons sous sa fiche afin de calculer la prochaine date.</span>`;
     const list=document.getElementById('abilitiesList');list.innerHTML='';
     (mod.abilities||[]).forEach((ab,i)=>{
-      const grade=normalizeGrade(ab.niveau);const filled={S:10,A:8,B:6,C:4,D:2}[grade]||2;let segs='';
+      const grade=normalizeGrade(ab.niveau);const filled={S:10,A:9,B:7,C:6,D:4,E:3,F:1,N:0}[grade];let segs='';
       for(let j=0;j<10;j++)segs+=`<div class="stat-seg ${j<filled?'seg-'+grade:''}"></div>`;
       const r=ab.review||makeReviewState(grade);const row=document.createElement('div');row.className='ability-row';
       row.innerHTML=`<div class="ability-main"><div class="ability-icon">${ABILITY_ICONS[i%ABILITY_ICONS.length]}</div><div class="ability-info"><div class="ability-name">${escapeHtml(ab.name)}</div><div class="stat-segments">${segs}</div></div><span class="grade-btn g-${grade}" aria-label="Niveau ${grade}">NIV. ${grade}</span>${ab.note?`<button class="note-toggle-btn" data-note="${i}">📝 Note</button>`:''}</div>${ab.note?`<div class="ability-note open" id="abNote-${i}">${escapeHtml(ab.note)}</div>`:''}<div class="ability-review-line"><span class="ability-review-meta">${r.lastResult==='reset'?'Progression réinitialisée':(r.lastResult==='initial'?'Évaluation initiale':'Dernière révision')} : ${escapeHtml(r.lastReviewedAt?formatDate(r.lastReviewedAt):'Jamais')} · Prochaine : <strong>${escapeHtml(dueLabel(r.nextReviewAt))}</strong> · Intervalle : ${r.intervalDays||1} j</span><button class="review-btn again" title="Je n’ai pas réussi à restituer la notion" data-review="again" data-index="${i}">ÉCHEC</button><button class="review-btn hard" title="Réponse difficile ou incomplète" data-review="hard" data-index="${i}">DIFFICILE</button><button class="review-btn good" title="Réponse correcte avec effort normal" data-review="good" data-index="${i}">BIEN</button><button class="review-btn easy" title="Réponse correcte, rapide et sans hésitation" data-review="easy" data-index="${i}">FACILE</button><button class="ability-delete-btn" title="Supprimer cette compétence" data-delete-ability="${i}">SUPPRIMER</button></div>`;
@@ -2883,7 +2898,7 @@ Si je conteste, revérifie dans le support et reconnais ton erreur s'il y en a u
 Il servira à diriger mes révisions la veille de l'examen, dans un autre chat sans mémoire.
 - a : UNE compétence par point précis enseigné (définition, mécanisme, signes, diagnostic, examens, classification, traitement, complications…). Couvre TOUS les ★★★ et ★★, testés ou non. Un cours entier donne généralement 10 à 30 compétences : n'en fusionne jamais plusieurs en un titre vague.
 - note de chaque compétence (environ 200 à 400 caractères) : priorité ★ ; l'essentiel à savoir avec valeurs et mots clés ; testé ou non ; erreur ou confusion que j'ai faite ; quoi revoir.
-- Niveau honnête : une notion non testée reste au niveau le plus bas (D).
+- Barème (remplace tout autre barème) : S, A, B, C, D, E, F, du meilleur au plus faible, et N = inconnu. N si la notion n'a pas été testée ; F si testée et tout faux ; E si presque tout faux ; D à S selon la réussite réelle.
 - Premier checkpoint du cours : envoie TOUTES les compétences. Ensuite : toutes les nouvelles, testées ou modifiées, avec exactement les mêmes noms qu'avant.
 - x : SESSION_STATE (où j'en suis, score) et NEXT_ACTION (points faibles classés par priorité, pièges à retester).
 - Avant d'écrire, relis tout le cours enseigné et vérifie qu'aucun point ★★★ ou ★★ ne manque.
